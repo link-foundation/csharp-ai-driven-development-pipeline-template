@@ -23,8 +23,8 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-codeql-${{ matrix.language }}
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-codeql-${{ matrix.language }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     permissions:
       contents: read
       security-events: write
@@ -59,6 +59,9 @@ jobs:
           if-no-files-found: error
 
   dependency-review:
+    concurrency:
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-dependency-review
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     name: Dependency Review
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-26.04
@@ -81,6 +84,9 @@ jobs:
           comment-summary-in-pr: on-failure
 
   audit:
+    concurrency:
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-audit
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     name: Full Dependency Audit
     runs-on: ubuntu-26.04
     timeout-minutes: 15
@@ -109,6 +115,9 @@ jobs:
           if-no-files-found: error
 
   helper-checks:
+    concurrency:
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-helper-checks
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     name: Helper Checks
     runs-on: ubuntu-26.04
     timeout-minutes: 15
@@ -143,6 +152,9 @@ jobs:
           if-no-files-found: error
 
   artifact-upload:
+    concurrency:
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-artifact-upload
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     name: Artifact Upload Probe
     runs-on: ubuntu-26.04
     timeout-minutes: 5
@@ -175,6 +187,9 @@ jobs:
           if-no-files-found: error
 
   artifact-download:
+    concurrency:
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-artifact-download
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     name: Artifact Download Probe
     needs: artifact-upload
     runs-on: ubuntu-26.04
@@ -217,6 +232,9 @@ jobs:
           if-no-files-found: error
 
   security-status:
+    concurrency:
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-security-status
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     name: Security Status
     needs: [codeql, audit, helper-checks, artifact-upload, artifact-download, dependency-review]
     if: always()

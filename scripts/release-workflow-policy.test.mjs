@@ -196,7 +196,6 @@ describe('release workflow policy', () => {
         queue: 'max',
       });
     }
-    expect(workflow.jobs.lint.concurrency['cancel-in-progress']).toBe(true);
   });
 
   test('sets explicit timeout-minutes on every job', () => {

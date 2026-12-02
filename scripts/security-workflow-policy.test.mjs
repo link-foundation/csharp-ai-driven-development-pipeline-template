@@ -44,7 +44,6 @@ describe('security workflow policy', () => {
     expect(isShaPinned(workflow, 'actions/checkout')).toBe(true);
     expect(workflow).toContain('timeout-minutes: 30');
     expect(workflow).toContain('timeout-minutes: 10');
-    expect(workflow).toContain('cancel-in-progress: true');
   });
 
   test('downloads the actual filename registered by an unarchived upload', () => {
