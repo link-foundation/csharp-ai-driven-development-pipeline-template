@@ -56,10 +56,6 @@ describe('broken-link workflow policy', () => {
     const workflow = readWorkflow();
 
     expect(workflow).toContain('timeout-minutes: 10');
-    expect(workflow).toContain(
-      'group: check-${{ github.workflow }}-${{ github.ref }}-link-checker',
-    );
-    expect(workflow).toContain('cancel-in-progress: true');
     expect(workflow).toContain('fail: false');
     expect(workflow).toContain('run: node scripts/check-web-archive.mjs');
   });

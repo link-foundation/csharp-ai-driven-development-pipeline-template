@@ -83,6 +83,16 @@ function getStepBlock(jobBlock, stepName) {
 }
 
 describe('docs workflow policy', () => {
+  test('queues GitHub Pages deployments independently of docs builds', () => {
+    /** @type {Record<string, any>} */
+    const workflow = Bun.YAML.parse(readWorkflow(DOCS_WORKFLOW));
+    expect(workflow.jobs.deploy.concurrency).toEqual({
+      group: 'pages-writer-${{ github.repository }}',
+      'cancel-in-progress': false,
+      queue: 'max',
+    });
+  });
+
   test('keeps documentation builds independent from Pages deployment opt-in', () => {
     const workflow = readWorkflow(DOCS_WORKFLOW);
     const buildJob = getJobBlocks(workflow).get('build');

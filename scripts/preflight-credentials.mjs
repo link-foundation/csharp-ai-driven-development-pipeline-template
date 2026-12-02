@@ -17,6 +17,7 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 const GITHUB_API = 'https://api.github.com';
+const PROBE_TIMEOUT_MS = 20_000;
 
 /**
  * Append a key/value pair to GITHUB_OUTPUT (when defined) and echo to stdout.
@@ -64,9 +65,10 @@ export async function checkGithubPushPermission({
     headers.Authorization = `Bearer ${token}`;
   }
 
+  const signal = AbortSignal.timeout(PROBE_TIMEOUT_MS);
   let response;
   try {
-    response = await fetchImpl(url, { headers });
+    response = await fetchImpl(url, { headers, signal });
   } catch (error) {
     return {
       status: 'unknown',
@@ -93,9 +95,19 @@ export async function checkGithubPushPermission({
     };
   }
 
-  const payload = await response.json();
+  let payload;
+  try {
+    payload = await response.json();
+  } catch {
+    return {
+      status: 'unknown',
+      detail: signal.aborted
+        ? 'GitHub API response body could not be read before the deadline.'
+        : 'GitHub API response body could not be read as JSON.',
+    };
+  }
   if (
-    typeof payload.full_name !== 'string' ||
+    typeof payload?.full_name !== 'string' ||
     payload.full_name.toLowerCase() !== repository.toLowerCase()
   ) {
     return {
@@ -135,7 +147,7 @@ export async function checkNugetPackageVisibility({ packageId, fetchImpl = reque
 
   let response;
   try {
-    response = await fetchImpl(url, { signal: AbortSignal.timeout(20000) });
+    response = await fetchImpl(url, { signal: AbortSignal.timeout(PROBE_TIMEOUT_MS) });
   } catch (error) {
     return {
       status: 'unknown',

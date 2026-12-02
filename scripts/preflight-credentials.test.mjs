@@ -1,5 +1,7 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, spyOn, test } from 'bun:test';
+import { once } from 'node:events';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -96,9 +98,15 @@ describe('GitHub push permission probe', () => {
     expect(result.status).toBe('ok');
   });
 
-  test('reports rate limiting as unknown, never as a pass', async () => {
+  test.each([
+    [401, 'failed'],
+    [404, 'failed'],
+    [403, 'unknown'],
+    [429, 'unknown'],
+    [503, 'unknown'],
+  ])('preserves the verdict for HTTP %i', async (status, verdict) => {
     const { fetchImpl } = stubFetch({
-      'GET https://api.github.com/repos/owner/repo': { status: 403 },
+      'GET https://api.github.com/repos/owner/repo': { status },
     });
 
     const result = await checkGithubPushPermission({
@@ -107,7 +115,19 @@ describe('GitHub push permission probe', () => {
       fetchImpl,
     });
 
+    expect(result.status).toBe(verdict);
+    expect(result.detail).toContain(String(status));
+  });
+
+  test('a rejected JSON read is unknown', async () => {
+    const result = await checkGithubPushPermission({
+      repository: 'owner/repo',
+      token: '',
+      fetchImpl: async () => new Response('{"full_name":'),
+    });
+
     expect(result.status).toBe('unknown');
+    expect(result.detail).toContain('JSON');
   });
 
   test('network failure is unknown, never a pass', async () => {
@@ -252,6 +272,108 @@ describe('preflight authentication integration', () => {
       }
     });
   }
+});
+
+describe('repository probe deadline in the preflight report', () => {
+  test.each([
+    ['report', 'headers'],
+    ['report', 'body'],
+    ['release', 'headers'],
+    ['release', 'body'],
+  ])(
+    '%s mode reports NuGet results after stalled GitHub %s',
+    async (mode, stall) => {
+      const requests = [];
+      let responseCompleted = false;
+      let githubHeadersReceived = false;
+      const server = createServer((request, response) => {
+        requests.push(request.url);
+        if (request.url !== '/repos/test/fixture') {
+          response.end('{"versions":["1.0.0"]}');
+          return;
+        }
+        if (stall === 'body') response.write('{"full_name":');
+        const fallback = setTimeout(() => {
+          responseCompleted = true;
+          response.end(
+            stall === 'body' ? '"test/fixture"}' : '{"full_name":"test/fixture"}',
+          );
+        }, 900);
+        response.once('close', () => clearTimeout(fallback));
+      });
+
+      server.listen(0, '127.0.0.1');
+      await once(server, 'listening');
+      const address = server.address();
+      if (!address || typeof address === 'string') throw Error('Expected TCP listener');
+      const origin = `http://127.0.0.1:${address.port}`;
+      const directory = mkdtempSync(join(tmpdir(), 'preflight-deadline-test-'));
+      const output = join(directory, 'output');
+      const summary = join(directory, 'summary');
+      const overrides = {
+        GITHUB_API_URL: origin,
+        GITHUB_REPOSITORY: 'test/fixture',
+        GITHUB_TOKEN: '',
+        GITHUB_OUTPUT: output,
+        GITHUB_STEP_SUMMARY: summary,
+        NUGET_INDEX_URL: `${origin}/nuget`,
+        NUGET_API_KEY: '',
+        NUGET_OIDC_OUTCOME: 'success',
+        NUGET_OIDC_KEY: 'test-temporary-key',
+        PREFLIGHT_MODE: mode,
+      };
+      const saved = Object.fromEntries(
+        Object.keys(overrides).map((key) => [key, process.env[key]]),
+      );
+      const originalTimeout = AbortSignal.timeout.bind(AbortSignal);
+      const timeout = spyOn(AbortSignal, 'timeout').mockImplementationOnce(() =>
+        originalTimeout(150),
+      );
+
+      try {
+        Object.assign(process.env, overrides);
+        const decision = await main({
+          fetchImpl: async (url, init) => {
+            const response = await fetch(url, init);
+            if (url === `${origin}/repos/test/fixture`) githubHeadersReceived = true;
+            return response;
+          },
+          configurationCheck: () => ({ status: 'ok', detail: 'Fixture package' }),
+        });
+
+        expect(responseCompleted).toBe(false);
+        expect(githubHeadersReceived).toBe(stall === 'body');
+        expect(timeout.mock.calls[0]).toEqual([20000]);
+        expect(requests).toEqual([
+          '/repos/test/fixture',
+          '/nuget/mypackage/index.json',
+        ]);
+        expect(decision.passed).toBe(mode === 'report');
+        expect(readFileSync(output, 'utf8')).toContain('auth=trusted-publishing');
+        expect(readFileSync(output, 'utf8')).toContain(
+          `preflight_result=${mode === 'report' ? 'passed' : 'failed'}`,
+        );
+        const report = readFileSync(summary, 'utf8');
+        expect(report).toContain(
+          '| GitHub repository access (write unverified) | unknown |',
+        );
+        expect(report).toContain('| NuGet authentication | ok |');
+        expect(report).toContain('| NuGet package visibility | ok |');
+      } finally {
+        timeout.mockRestore();
+        for (const [key, value] of Object.entries(saved)) {
+          if (value === undefined) delete process.env[key];
+          else process.env[key] = value;
+        }
+        rmSync(directory, { recursive: true, force: true });
+        await new Promise((resolve) => {
+          server.close(() => resolve(undefined));
+          server.closeAllConnections();
+        });
+      }
+    },
+    4000,
+  );
 });
 
 describe('preflight decision', () => {
