@@ -67,7 +67,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: '1.4.4'
+          bun-version-file: ${{ steps.csharp_layout.outputs.root }}/package.json
 
       - name: Detect changes
         id: changes
@@ -102,7 +102,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: '1.4.4'
+          bun-version-file: ${{ steps.csharp_layout.outputs.root }}/package.json
 
       - name: Validate changeset
         env:
@@ -153,7 +153,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: '1.4.4'
+          bun-version-file: ${{ steps.csharp_layout.outputs.root }}/package.json
 
       - name: Restore dependencies
         working-directory: ${{ steps.csharp_layout.outputs.root }}
@@ -378,7 +378,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: '1.4.4'
+          bun-version-file: ${{ steps.csharp_layout.outputs.root }}/package.json
 
       - name: NuGet login (preflight OIDC)
         id: nuget-login
@@ -451,7 +451,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: '1.4.4'
+          bun-version-file: ${{ steps.csharp_layout.outputs.root }}/package.json
 
       - name: Check for changesets
         id: check_changesets
@@ -683,7 +683,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: '1.4.4'
+          bun-version-file: ${{ steps.csharp_layout.outputs.root }}/package.json
 
       - name: Version and commit
         id: version
@@ -839,7 +839,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: '1.4.4'
+          bun-version-file: ${{ steps.csharp_layout.outputs.root }}/package.json
 
       - name: Create changeset file
         # The dispatch inputs flow through env and printf arguments, never

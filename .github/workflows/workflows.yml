@@ -36,35 +36,35 @@ jobs:
         with:
           persist-credentials: false
 
-      # The Docker image bundles shellcheck and pyflakes, so this also lints
-      # every `run:` block - that is what catches script injection sinks such as
-      # `${{ github.head_ref }}` pasted into a shell script (issue #49).
-      # A *native* actionlint binary without shellcheck on PATH silently skips
-      # the shell checks and exits 0, so keep using the Docker image here.
-      #
-      # Pinned by digest because a mutable tag of a repository we do not
-      # control is arbitrary code execution in any job that holds credentials
-      # (the same reasoning as the `'*': hash-pin` policy in .github/zizmor.yml;
-      # the `unpinned-images` audit that would flag a mutable tag is
-      # Pedantic-persona and runs in the zizmor job below). Re-resolve when
-      # bumping:
-      #   docker pull rhysd/actionlint:<tag> &&
-      #   docker inspect --format='{{index .RepoDigests 0}}' rhysd/actionlint:<tag>
-      - name: Lint workflow files
-        uses: docker://rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 # v1.7.12
+      - name: Setup Python for Pyflakes
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          # GitHub supports queue:max; actionlint 1.7.12 predates that key.
-          # Remove only this obsolete schema exception when upstream #654 ships.
-          # 1.7.12 also predates self-repository references (upstream #711).
-          # Match only our known composite, preserving all other action checks.
-          args: >-
-            -color -ignore "unexpected key .queue. for .concurrency. section"
-            -ignore "specifying action .[$]/[.]github/actions/csharp-layout. in invalid format because ref is missing"
-      - name: Lint standalone shell and verify integrations
-        run: >-
-          docker run --rm -v "$PWD:/repo" -w /repo --entrypoint sh
-          rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
-          scripts/lint-workflows.sh
+          python-version-file: .python-version
+
+      - name: Install workflow linters
+        shell: bash
+        env:
+          ACTIONLINT_VERSION: '1.7.12'
+          ACTIONLINT_SHA256: '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8'
+          SHELLCHECK_VERSION: '0.12.0'
+          SHELLCHECK_SHA256: '28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754'
+        run: |
+          python -m pip install --require-hashes -r requirements-dev.txt
+          bin_dir="$RUNNER_TEMP/workflow-linters"
+          mkdir -p "$bin_dir"
+          cd "$bin_dir"
+          curl --fail --silent --show-error --location --retry 3 --output actionlint.tar.gz \
+            "https://github.com/rhysd/actionlint/releases/download/v$ACTIONLINT_VERSION/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 --output shellcheck.tar.xz \
+            "https://github.com/koalaman/shellcheck/releases/download/v$SHELLCHECK_VERSION/shellcheck-v$SHELLCHECK_VERSION.linux.x86_64.tar.xz"
+          printf '%s  %s\n' "$ACTIONLINT_SHA256" actionlint.tar.gz \
+            "$SHELLCHECK_SHA256" shellcheck.tar.xz | sha256sum --check --strict
+          tar --extract --gzip --file actionlint.tar.gz actionlint
+          tar --extract --xz --file shellcheck.tar.xz --strip-components=1 "shellcheck-v$SHELLCHECK_VERSION/shellcheck"
+          printf '%s\n' "$bin_dir" >> "$GITHUB_PATH"
+
+      - name: Lint workflows and standalone shell with integration checks
+        run: sh scripts/lint-workflows.sh
 
   zizmor:
     name: zizmor
@@ -75,6 +75,8 @@ jobs:
       cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     permissions:
       contents: read
+    env:
+      ZIZMOR_VERSION: '1.33.1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -83,20 +85,16 @@ jobs:
       # Annotations work in forks where GitHub Advanced Security and code
       # scanning may not be enabled, while still making findings fail loudly.
       #
-      # `version` is named rather than left at the default, because the
-      # action's `latest` entry is its own frozen table, not the latest PyPI
-      # release. Naming the version keeps the next bump
-      # a visible line in the diff rather than a side effect of bumping the
-      # action, and documents exactly which analyser reproduces a finding.
+      # Use the same explicit analyser version for both audit passes.
       - name: Audit workflow files
-        uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
         with:
           advanced-security: false
           annotations: true
           config: .github/zizmor.yml
           inputs: .github
           min-confidence: medium
-          version: 1.32.0
+          version: ${{ env.ZIZMOR_VERSION }}
 
       # The step above runs the default (regular) persona, which is the right
       # default: pedantic surfaces dozens of stylistic findings. But the audits
@@ -105,11 +103,17 @@ jobs:
       # .github/zizmor.yml is not enforced against `uses: docker://` or
       # `container:` references by the regular pass. Narrowing this second pass
       # to high severity *and* high confidence keeps that enforcement without
-      # importing the noise. After the digest pin above it reports nothing and
-      # stays silent until someone reintroduces a mutable image reference.
+      # importing the noise. This also covers any image references added later.
       - name: Audit for pedantic-only high-severity findings
         timeout-minutes: 5
-        run: |
-          pipx run zizmor==1.32.0 --config .github/zizmor.yml \
-            --persona pedantic --min-severity high --min-confidence high \
-            .github
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          advanced-security: false
+          annotations: true
+          config: .github/zizmor.yml
+          inputs: .github
+          min-confidence: high
+          min-severity: high
+          online-audits: false
+          persona: pedantic
+          version: ${{ env.ZIZMOR_VERSION }}

@@ -41,3 +41,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+  - package-ecosystem: pip
+    cooldown:
+      default-days: 7
+    directory: /
+    schedule:
+      interval: weekly

@@ -1,0 +1,3 @@
+# Developer tooling for the Git hooks and workflow linting.
+pre-commit==4.7.0
+pyflakes==4.1.0

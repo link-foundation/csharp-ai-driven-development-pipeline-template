@@ -1,0 +1,13 @@
+Release Preflight	failure
+Check Codecov token	failure
+Detect Changes	success
+Create Changeset PR	skipped
+Lint and Format Check	success
+Changeset Validation	skipped
+Test (ubuntu-26.04)	success
+Test (windows-2025)	success
+Test (xcode-27)	success
+Build Package	success
+Pipeline Status	failure
+Instant Release	skipped
+Release	skipped

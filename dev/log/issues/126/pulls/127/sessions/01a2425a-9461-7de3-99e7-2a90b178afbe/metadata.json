@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 3,
+  "collectedAt": "2026-12-04T19:27:09.006Z",
+  "issueNumber": 126,
+  "prNumber": "127",
+  "branchName": "issue-126-87ab03ab79ad",
+  "tool": "codex",
+  "sessionId": "01a2425a-9461-7de3-99e7-2a90b178afbe",
+  "rawCommand": "/home/box/.nvm/versions/node/v26.13.1/bin/node /home/box/.bun/install/global/node_modules/@link-assistant/hive-mind/src/solve.mjs https://github.com/link-foundation/csharp-ai-driven-development-pipeline-template/issues/126 --development-log --deep-analysis --auto-merge --update-all-dependencies --think xhigh --tool codex --attach-logs --verbose --no-tool-check --disable-report-issue --language en",
+  "developmentLogDirectory": "./dev/log/issues/126/pulls/127",
+  "caseStudyDirectory": "./docs/case-studies/issue-126",
+  "artifacts": {
+    "solveLog": "./dev/log/issues/126/pulls/127/sessions/01a2425a-9461-7de3-99e7-2a90b178afbe/solve.log",
+    "solveLogRange": {
+      "startByte": 0,
+      "endByte": 902136
+    },
+    "sessionFiles": [
+      "./dev/log/issues/126/pulls/127/sessions/01a2425a-9461-7de3-99e7-2a90b178afbe/codex-01a2425a-9461-7de3-99e7-2a90b178afbe.jsonl"
+    ]
+  }
+}

@@ -139,7 +139,11 @@ export function detectChangeOutputs(changedFiles) {
   const includedFiles = changedFiles.filter((file) => !isExcludedFromCodeChanges(file));
   const codePattern =
     /\.(cs|csproj|sln|props|mjs|js|ts|sh|json|yml|yaml|toml|lock)$|\.github\/workflows\//;
-  const codeChanged = includedFiles.some((file) => codePattern.test(file));
+  const toolchainPattern =
+    /(?:^|\/)(?:\.(?:node|python)-version|requirements-dev\.(?:in|txt))$/;
+  const codeChanged = includedFiles.some(
+    (file) => codePattern.test(file) || toolchainPattern.test(file),
+  );
 
   return { 'any-code-changed': codeChanged ? 'true' : 'false' };
 }

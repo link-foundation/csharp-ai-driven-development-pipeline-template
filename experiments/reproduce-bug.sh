@@ -70,7 +70,7 @@ if ! git rev-parse --verify --quiet refs/tags/v2.4.0 >/dev/null; then
   echo "FAIL: expected v2.4.0 tag to be created"
   exit 1
 fi
-if ! git log --oneline | grep -q 'chore: release v2.4.0'; then
+if [[ -z $(git log -1 --format=%H --fixed-strings --grep='chore: release v2.4.0') ]]; then
   echo "FAIL: expected release commit for v2.4.0"
   exit 1
 fi
