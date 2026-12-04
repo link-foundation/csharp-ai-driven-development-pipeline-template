@@ -4,13 +4,13 @@ Run from the repository root with the pre-refresh Git ref as the argument.
 Redirect standard output to a Markdown file to preserve the snapshot.
 """
 
+from argparse import ArgumentParser
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 import re
 import subprocess
-import sys
 from urllib.parse import quote
 from urllib.request import urlopen
 
@@ -64,6 +64,16 @@ def python_graph():
     return versions, {}
 
 
+def docfx_bundle(directory):
+    versions = defaultdict(set)
+    for path in directory.rglob('*.deps.json'):
+        for locator, metadata in json.loads(path.read_text(encoding='utf-8'))['libraries'].items():
+            if metadata['type'] == 'package':
+                name, version = locator.rsplit('/', 1)
+                versions[name].add(version)
+    return versions
+
+
 def registry_version(ecosystem, name):
     urls = {
         'npm': f'https://registry.npmjs.org/{quote(name, safe="@/")}/latest',
@@ -82,8 +92,8 @@ def registry_version(ecosystem, name):
     return version, url
 
 
-def table(ecosystem, before, after, constraints):
-    print(f'\n## {ecosystem}\n')
+def table(ecosystem, before, after, constraints, *, group=None, exception=None):
+    print(f'\n## {group or ecosystem}\n')
     print('| Package | Before | Latest stable | After | Notes |')
     print('| --- | --- | --- | --- | --- |')
     names = sorted(before.keys() | after.keys(), key=str.lower)
@@ -97,16 +107,24 @@ def table(ecosystem, before, after, constraints):
                 note = 'Absent from the refreshed graph.'
             elif resolved != release:
                 parents = ', '.join(sorted(constraints.get(name, []))).replace('|', '\\|')
-                note = f'Published parent constraints {parents}.' if parents else 'See the analysis.'
+                note = f'Published parent constraints {parents}.' if parents else exception
             print(f'| `{name}` | {original} | [{release}]({url}) | {resolved} | {note} |')
 
 
 if __name__ == '__main__':
-    baseline = sys.argv[1]
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument('baseline')
+    parser.add_argument('--docfx-bundles', metavar=('BEFORE', 'AFTER'), nargs=2, type=Path)
+    arguments = parser.parse_args()
     print('# Registry package inventory')
-    print(f'\nBaseline `{baseline}`. Latest stable versions were read from the registries.')
+    print(f'\nBaseline `{arguments.baseline}`. Latest stable versions were read from the registries.')
     for ecosystem_name, graph in (('npm', bun_graph), ('NuGet', nuget_graph)):
-        before_graph, _ = graph(baseline)
+        before_graph, _ = graph(arguments.baseline)
         after_graph, parent_constraints = graph(None)
-        table(ecosystem_name, before_graph, after_graph, parent_constraints)
+        table(ecosystem_name, before_graph, after_graph, parent_constraints, exception='See the analysis.')
     table('PyPI', {}, *python_graph())
+    if arguments.docfx_bundles:
+        before_dir, after_dir = arguments.docfx_bundles
+        table('NuGet', docfx_bundle(before_dir), docfx_bundle(after_dir), {},
+              group='DocFX binaries on .NET 11',
+              exception='Bundled in DocFX’s published package. An independent update needs a new build from DocFX.')
