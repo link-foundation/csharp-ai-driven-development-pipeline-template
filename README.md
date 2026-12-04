@@ -16,7 +16,7 @@ A comprehensive template for AI-driven C# development with full CI/CD pipeline s
 - **CI/CD pipeline**: GitHub Actions with multi-platform support
 - **Changesets workflow**: Version-safe changelog management (like JavaScript Changesets)
 - **Release automation**: Automatic NuGet publishing and GitHub releases
-- **API documentation**: DocFX build and GitHub Pages deployment on every push to `main`
+- **API documentation**: XML comment checks, DocFX builds, and opt-in GitHub Pages deployment
 
 ## Quick Start
 
