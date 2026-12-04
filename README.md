@@ -203,17 +203,26 @@ the token check.
 
 ### Documentation Site
 
-This template publishes API documentation to GitHub Pages on every push to `main`.
+The documentation workflow builds the API reference when documentation,
+sources, or build configuration change. Deployments to GitHub Pages require
+repository opt-in.
 
 - Build configuration lives in [`docfx.json`](docfx.json).
 - Conceptual docs live in [`docs/`](docs/).
 - The [`docs.yml`](.github/workflows/docs.yml) workflow builds with DocFX and
   deploys with the official [`actions/deploy-pages`](https://github.com/actions/deploy-pages)
   action.
+- Shared .NET build settings require XML comments for public C# declarations
+  across the library, tests, and examples. DocFX treats site build warnings as
+  errors.
+- [`Doxyfile`](Doxyfile) checks public and protected C#, C, and C++ declarations
+  under `src/`, `tests/`, and `examples/`, including parameter and return
+  documentation. CI verifies the checksum of its pinned Doxygen release.
 
 **One-time repository setup**: open **Settings → Pages**, set
-**Source = GitHub Actions**. The next push to `main` publishes the site at
-`https://<org>.github.io/<repo>/`.
+**Source = GitHub Actions**, and set the repository variable
+`DEPLOY_GITHUB_PAGES=true`. A qualifying push to `main` or a manual run
+publishes the site at `https://<org>.github.io/<repo>/`.
 
 The deploy job is intentionally gated on `push` to `main` (and manual
 `workflow_dispatch`) rather than `release: published`. Gating on releases

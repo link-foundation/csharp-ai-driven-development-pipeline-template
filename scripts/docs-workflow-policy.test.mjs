@@ -98,9 +98,60 @@ describe('docs workflow policy', () => {
     const buildJob = getJobBlocks(workflow).get('build');
     const buildStep = getStepBlock(buildJob, 'Build documentation site');
 
-    expect(buildStep).toContain('docfx docfx.json -o _site');
+    expect(buildStep).toContain('docfx docfx.json -o _site --warningsAsErrors');
     expect(buildStep).not.toContain('DEPLOY_GITHUB_PAGES');
     expect(buildStep).not.toContain(PAGES_DEPLOYMENT_OPT_IN);
+  });
+
+  test('enables fatal missing XML comments for the C# solution', () => {
+    const sharedProperties = readWorkflow('Directory.Build.props');
+    expect(sharedProperties).toContain(
+      '<GenerateDocumentationFile>true</GenerateDocumentationFile>',
+    );
+    expect(sharedProperties).toContain(
+      '<TreatWarningsAsErrors>true</TreatWarningsAsErrors>',
+    );
+    for (const project of [
+      'src/MyPackage/MyPackage.csproj',
+      'tests/MyPackage.Tests/MyPackage.Tests.csproj',
+      'examples/BasicUsage.csproj',
+    ]) {
+      expect(readWorkflow(project)).not.toContain('CS1591');
+      expect(readWorkflow(project)).not.toContain('<GenerateDocumentationFile>');
+    }
+    const docsBuildJob = getJobBlocks(readWorkflow(DOCS_WORKFLOW)).get('build');
+    expect(
+      getStepBlock(docsBuildJob, 'Build solution with XML documentation checks'),
+    ).toContain('dotnet build --no-restore --configuration Release');
+  });
+
+  test('enforces Doxygen coverage when supported sources or its configuration change', () => {
+    /** @type {Record<string, any>} */
+    const workflow = Bun.YAML.parse(readWorkflow(DOCS_WORKFLOW));
+    for (const event of ['push', 'pull_request']) {
+      expect(workflow.on[event].paths).toEqual(
+        expect.arrayContaining(['src/**', 'tests/**', 'examples/**', 'Doxyfile']),
+      );
+    }
+
+    const step = workflow.jobs.build.steps.find(
+      (step) => step.name === 'Check documentation coverage with Doxygen',
+    );
+    expect(step.env.DOXYGEN_VERSION).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(step.env.DOXYGEN_SHA256).toMatch(/^[a-f0-9]{64}$/);
+    expect(step.run).toContain('bin/doxygen');
+    expect(step.run).toContain('sha256sum --check --strict');
+    expect(step.run).toContain('"$RUNNER_TEMP/$executable" Doxyfile');
+    const config = readWorkflow('Doxyfile');
+    for (const option of [
+      'WARN_IF_UNDOCUMENTED',
+      'WARN_NO_PARAMDOC',
+      'WARN_IF_DOC_ERROR',
+      'WARN_IF_INCOMPLETE_DOC',
+    ]) {
+      expect(config).toMatch(new RegExp(`^${option} += YES$`, 'm'));
+    }
+    expect(config).toMatch(/^WARN_AS_ERROR += FAIL_ON_WARNINGS$/m);
   });
 
   test('gates GitHub Pages publishing behind DEPLOY_GITHUB_PAGES=true', () => {

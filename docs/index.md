@@ -13,9 +13,11 @@ GitHub Pages deployment workflow.
 ## How this site is built
 
 `docfx.json` at the repository root drives a [DocFX](https://dotnet.github.io/docfx/)
-build. The `.github/workflows/docs.yml` workflow runs `docfx docfx.json -o _site`
-on every push to `main` and uploads the result as a GitHub Pages artifact.
+build. The documentation workflow checks XML comments across the C# solution,
+runs Doxygen for coverage, and builds the site with
+`dotnet tool run docfx docfx.json -o _site --warningsAsErrors`.
 
 To configure Pages for a repository created from this template, set
-**Settings → Pages → Source = GitHub Actions** once. After that, every push to
-`main` republishes the site.
+**Settings → Pages → Source = GitHub Actions** and the repository variable
+`DEPLOY_GITHUB_PAGES=true`. A push to `main` that touches documentation,
+sources, or build configuration, or a manual run of the workflow, publishes the site.

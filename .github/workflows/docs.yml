@@ -2,8 +2,8 @@ name: docs
 
 # Build and deploy DocFX API documentation to GitHub Pages.
 #
-# Build runs on every push to main and on PRs that touch docs, sources, or
-# this workflow. Publishing is gated on `push` to `main` (and manual dispatch)
+# Builds run on pushes to main and PRs that touch docs, sources, or build
+# configuration. Publishing is gated on `push` to `main` (and manual dispatch)
 # plus an explicit DEPLOY_GITHUB_PAGES=true repository variable, so fresh
 # repositories keep docs build validation without failing before Pages is
 # enabled and configured. See issue #15 for the failure mode that gating on
@@ -15,9 +15,13 @@ on:
     paths:
       - 'docs/**'
       - 'src/**'
+      - 'tests/**'
+      - 'examples/**'
+      - 'Doxyfile'
       - 'docfx.json'
       - 'global.json'
       - 'Directory.Build.props'
+      - 'MyPackage.sln'
       - '.config/dotnet-tools.json'
       - '.github/workflows/docs.yml'
   pull_request:
@@ -25,9 +29,13 @@ on:
     paths:
       - 'docs/**'
       - 'src/**'
+      - 'tests/**'
+      - 'examples/**'
+      - 'Doxyfile'
       - 'docfx.json'
       - 'global.json'
       - 'Directory.Build.props'
+      - 'MyPackage.sln'
       - '.config/dotnet-tools.json'
       - '.github/workflows/docs.yml'
   workflow_dispatch:
@@ -69,8 +77,24 @@ jobs:
       - name: Restore dependencies
         run: dotnet restore
 
+      - name: Build solution with XML documentation checks
+        run: dotnet build --no-restore --configuration Release
+
+      - name: Check documentation coverage with Doxygen
+        env:
+          DOXYGEN_VERSION: '1.18.0'
+          DOXYGEN_SHA256: '14fa81bdc34171edb5f1f02b1d60e74802f0439b77fa44e592565d517d72df90'
+        run: |
+          archive="doxygen-$DOXYGEN_VERSION.linux.bin.tar.gz"
+          executable="doxygen-$DOXYGEN_VERSION/bin/doxygen"
+          curl --fail --silent --show-error --location --retry 3 --output "$RUNNER_TEMP/$archive" \
+            "https://github.com/doxygen/doxygen/releases/download/Release_${DOXYGEN_VERSION//./_}/$archive"
+          echo "$DOXYGEN_SHA256  $RUNNER_TEMP/$archive" | sha256sum --check --strict
+          tar --extract --gzip --file "$RUNNER_TEMP/$archive" --directory "$RUNNER_TEMP" "$executable"
+          "$RUNNER_TEMP/$executable" Doxyfile
+
       - name: Build documentation site
-        run: dotnet tool run docfx docfx.json -o _site
+        run: dotnet tool run docfx docfx.json -o _site --warningsAsErrors
 
       - name: List built site (debug)
         run: |
