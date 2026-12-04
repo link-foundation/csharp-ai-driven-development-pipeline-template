@@ -12,6 +12,9 @@ public class CalculatorTests
     /// </summary>
     public class AddTests
     {
+        /// <summary>
+        /// Verifies the sum of two positive numbers.
+        /// </summary>
         [Fact]
         public void Add_PositiveNumbers_ReturnsCorrectSum()
         {
@@ -20,6 +23,9 @@ public class CalculatorTests
             Assert.Equal(5, result);
         }
 
+        /// <summary>
+        /// Verifies that adding two negative numbers produces the expected negative sum.
+        /// </summary>
         [Fact]
         public void Add_NegativeNumbers_ReturnsCorrectSum()
         {
@@ -28,6 +34,9 @@ public class CalculatorTests
             Assert.Equal(-3, result);
         }
 
+        /// <summary>
+        /// Verifies that adding zero leaves a number unchanged.
+        /// </summary>
         [Fact]
         public void Add_Zero_ReturnsOriginalNumber()
         {
@@ -36,6 +45,9 @@ public class CalculatorTests
             Assert.Equal(5, result);
         }
 
+        /// <summary>
+        /// Verifies addition with operands in the millions.
+        /// </summary>
         [Fact]
         public void Add_LargeNumbers_ReturnsCorrectSum()
         {
@@ -44,6 +56,12 @@ public class CalculatorTests
             Assert.Equal(3_000_000, result);
         }
 
+        /// <summary>
+        /// Verifies addition across several inputs, including the largest representable result.
+        /// </summary>
+        /// <param name="a">The first addend.</param>
+        /// <param name="b">The second addend.</param>
+        /// <param name="expected">The expected sum.</param>
         [Theory]
         [InlineData(10, 20, 30)]
         [InlineData(-100, 50, -50)]
@@ -62,6 +80,9 @@ public class CalculatorTests
     /// </summary>
     public class MultiplyTests
     {
+        /// <summary>
+        /// Verifies the product of two positive numbers.
+        /// </summary>
         [Fact]
         public void Multiply_PositiveNumbers_ReturnsCorrectProduct()
         {
@@ -70,6 +91,9 @@ public class CalculatorTests
             Assert.Equal(6, result);
         }
 
+        /// <summary>
+        /// Verifies that multiplying by zero produces zero.
+        /// </summary>
         [Fact]
         public void Multiply_ByZero_ReturnsZero()
         {
@@ -78,6 +102,9 @@ public class CalculatorTests
             Assert.Equal(0, result);
         }
 
+        /// <summary>
+        /// Verifies the product of a negative number and a positive number.
+        /// </summary>
         [Fact]
         public void Multiply_NegativeNumbers_ReturnsCorrectProduct()
         {
@@ -86,6 +113,9 @@ public class CalculatorTests
             Assert.Equal(-6, result);
         }
 
+        /// <summary>
+        /// Verifies that multiplying two negatives produces the expected positive product.
+        /// </summary>
         [Fact]
         public void Multiply_TwoNegatives_ReturnsPositive()
         {
@@ -94,6 +124,12 @@ public class CalculatorTests
             Assert.Equal(6, result);
         }
 
+        /// <summary>
+        /// Verifies multiplication across several operand pairs.
+        /// </summary>
+        /// <param name="a">The first factor.</param>
+        /// <param name="b">The second factor.</param>
+        /// <param name="expected">The expected product.</param>
         [Theory]
         [InlineData(10, 20, 200)]
         [InlineData(-10, -20, 200)]
@@ -112,6 +148,10 @@ public class CalculatorTests
     /// </summary>
     public class DelayAsyncTests
     {
+        /// <summary>
+        /// Verifies that a delay lasts at least as long as requested.
+        /// </summary>
+        /// <returns>A task that completes when the minimum duration has been verified.</returns>
         [Fact]
         public async Task DelayAsync_WaitsMinimumTime()
         {
@@ -123,6 +163,10 @@ public class CalculatorTests
             Assert.True(elapsed.TotalSeconds >= 0.1, $"Delay should wait at least 0.1 seconds, but waited {elapsed.TotalSeconds:F4}s");
         }
 
+        /// <summary>
+        /// Verifies that a zero-second delay completes in under one tenth of a second.
+        /// </summary>
+        /// <returns>A task that completes when the zero delay has been verified.</returns>
         [Fact]
         public async Task DelayAsync_ZeroDelay_CompletesQuickly()
         {
@@ -134,6 +178,10 @@ public class CalculatorTests
             Assert.True(elapsed.TotalSeconds < 0.1, $"Zero delay should complete quickly, but took {elapsed.TotalSeconds:F4}s");
         }
 
+        /// <summary>
+        /// Verifies that a pre-canceled token causes the delay to throw.
+        /// </summary>
+        /// <returns>A task that completes when the cancellation has been verified.</returns>
         [Fact]
         public async Task DelayAsync_CancellationToken_ThrowsWhenCancelled()
         {

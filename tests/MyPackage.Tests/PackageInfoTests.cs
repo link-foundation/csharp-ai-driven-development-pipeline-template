@@ -7,6 +7,9 @@ namespace MyPackage.Tests;
 /// </summary>
 public class PackageInfoTests
 {
+    /// <summary>
+    /// Verifies that the package reports a nonempty version.
+    /// </summary>
     [Fact]
     public void Version_IsNotEmpty()
     {
@@ -15,6 +18,9 @@ public class PackageInfoTests
         Assert.NotEmpty(version);
     }
 
+    /// <summary>
+    /// Verifies that the version starts with numeric major, minor, and patch components.
+    /// </summary>
     [Fact]
     public void Version_MatchesExpectedFormat()
     {
