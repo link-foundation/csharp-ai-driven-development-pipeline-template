@@ -15,7 +15,7 @@ Thank you for your interest in contributing! This document provides guidelines a
 
    Install the .NET 11 SDK (see `global.json`) from [dotnet.microsoft.com](https://dotnet.microsoft.com/download).
 
-3. **Install Node.js 26.13.1 and Bun 1.4.4** (for helper scripts)
+3. **Install Node.js and Bun** (for helper scripts)
 
    Node is pinned in `.node-version`; Bun is pinned in `package.json`.
 
@@ -32,8 +32,10 @@ Thank you for your interest in contributing! This document provides guidelines a
 
 5. **Install pre-commit hooks** (optional but recommended)
 
+   Use the Python version in `.python-version` in a virtual environment.
+
    ```bash
-   pip install pre-commit
+   python -m pip install --require-hashes -r requirements-dev.txt
    pre-commit install
    ```
 
@@ -332,18 +334,21 @@ Thank you for contributing!
 
 ## Security and workflow verification
 
-Run the complete pinned actionlint image used by `.github/workflows/workflows.yml`:
+Install the versions of actionlint and ShellCheck listed in
+`.github/workflows/workflows.yml`, then run the same checks as CI:
 
 ```bash
-docker run --rm -v "$PWD:/repo" -w /repo --entrypoint sh \
-  rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 \
-  scripts/lint-workflows.sh
+python -m pip install --require-hashes -r requirements-dev.txt
+sh scripts/lint-workflows.sh
 ```
 
-Native mode requires actionlint, ShellCheck and Pyflakes; missing integrations
-fail. Embedded and standalone known findings are tested before repository lint.
-The only schema exception is actionlint 1.7.12's obsolete `queue` diagnostic;
-workflow policy tests enforce GitHub's `queue: max` for every main writer.
+The script requires actionlint, ShellCheck and Pyflakes and exercises their
+integrations before linting the repository. Its actionlint schema exceptions
+cover GitHub's `queue` field and the local C# layout action's `$/` reference.
+Workflow policy tests enforce `queue: max` for every main writer.
+
+After updating `requirements-dev.in`, regenerate `requirements-dev.txt` with
+the `uv pip compile` command in the lockfile header.
 
 Security runs on PRs, main, schedules and manual dispatch. Original SARIF,
 resolved dependency coordinates and audit JSON are retained. Every finding,

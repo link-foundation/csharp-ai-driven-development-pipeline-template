@@ -200,14 +200,15 @@ describe('workflow credential policy', () => {
 });
 
 describe('workflow linting policy', () => {
-  test('lints every workflow with actionlint plus its bundled shellcheck', () => {
+  test('lints every workflow with checksum-verified native lint integrations', () => {
     const workflow = readWorkflow(WORKFLOWS_WORKFLOW);
-
-    // The Docker image bundles shellcheck; a native binary without shellcheck on
-    // PATH silently skips the shell checks that catch injection sinks. Pinned
-    // by digest: a mutable tag of a repository outside this organization is
-    // arbitrary code in a job that analyses credentials.
-    expect(workflow).toContain('uses: docker://rhysd/actionlint@sha256:');
+    expect(isShaPinned(workflow, 'actions/setup-python')).toBe(true);
+    expect(workflow).toContain('python-version-file: .python-version');
+    expect(workflow).toMatch(/ACTIONLINT_SHA256: '[0-9a-f]{64}'/);
+    expect(workflow).toMatch(/SHELLCHECK_SHA256: '[0-9a-f]{64}'/);
+    expect(workflow).toContain('sha256sum --check --strict');
+    expect(workflow).toContain('pip install --require-hashes -r requirements-dev.txt');
+    expect(workflow).toContain('run: sh scripts/lint-workflows.sh');
     expect(workflow).toContain('permissions:\n  contents: read');
     expect(workflow).toContain('timeout-minutes: 10');
     expect(workflow).not.toContain('    paths:');
@@ -216,24 +217,28 @@ describe('workflow linting policy', () => {
   test('audits every workflow with zizmor beside actionlint', () => {
     const workflow = readWorkflow(WORKFLOWS_WORKFLOW);
 
-    // The regular pass with the repository's own config; `version` is named
-    // because the action's `latest` resolves through its own frozen table, so
-    // an unlisted bump would silently keep running the old analyser.
     expect(isShaPinned(workflow, 'zizmorcore/zizmor-action')).toBe(true);
-    expect(workflow).toContain('config: .github/zizmor.yml');
     /** @type {Record<string, any>} */
     const config = Bun.YAML.parse(workflow);
-    const version = config.jobs.zizmor.steps.find(
-      (step) => step.name === 'Audit workflow files',
-    ).with.version;
-    expect(version).toMatch(/^\d+\.\d+\.\d+$/);
-    expect(workflow).toContain(`zizmor==${version}`);
+    const job = config.jobs.zizmor;
+    const regular = job.steps.find((step) => step.name === 'Audit workflow files');
+    expect(job.env.ZIZMOR_VERSION).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(regular.with.version).toBe('${{ env.ZIZMOR_VERSION }}');
+    expect(regular.with.config).toBe('.github/zizmor.yml');
+    expect(regular.with.inputs).toBe('.github');
 
     // The audits that cover `uses: docker://` image references are
     // Pedantic-persona only; without this second pass the digest pin above
     // could quietly regress to a mutable tag.
-    expect(workflow).toContain(
-      '--persona pedantic --min-severity high --min-confidence high',
-    );
+    const pedantic = job.steps.find((step) => step.with?.persona === 'pedantic');
+    expect(pedantic.uses).toBe(regular.uses);
+    expect(pedantic.with).toMatchObject({
+      version: regular.with.version,
+      config: regular.with.config,
+      inputs: regular.with.inputs,
+      'min-severity': 'high',
+      'min-confidence': 'high',
+      'online-audits': false,
+    });
   });
 });

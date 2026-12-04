@@ -15,11 +15,32 @@ test('package consumer smoke test uses the library target framework', () => {
 test('Node and Bun requirements match the toolchain selected by CI', () => {
   const pkg = JSON.parse(read('package.json'));
   expect(pkg.engines.node).toBe(`>=${read('.node-version').trim()}`);
-  const bun = pkg.packageManager.replace(/^bun@/, '');
-  expect(pkg.engines.bun).toBe(`>=${bun}`);
+  expect(pkg.packageManager).toMatch(/^bun@\d+\.\d+\.\d+$/);
+  expect(pkg.engines.bun).toBe(`>=${pkg.packageManager.slice(4)}`);
+  const expectedVersionFiles = new Map([
+    [
+      '.github/workflows/release.yml',
+      '${{ steps.csharp_layout.outputs.root }}/package.json',
+    ],
+    ['.github/workflows/security.yml', 'package.json'],
+  ]);
   for (const file of workflowFiles()) {
-    for (const match of read(file).matchAll(/bun-version: ['"]?([\d.]+)/g))
-      expect(match[1]).toBe(bun);
+    /** @type {Record<string, any>} */
+    const config = Bun.YAML.parse(read(file));
+    const steps = [
+      ...(config.runs?.steps ?? []),
+      ...Object.values(config.jobs ?? {}).flatMap((job) => job.steps ?? []),
+    ];
+    const setupSteps = steps.filter((step) =>
+      step.uses?.startsWith('oven-sh/setup-bun@'),
+    );
+    if (expectedVersionFiles.has(file)) expect(setupSteps.length).toBeGreaterThan(0);
+    for (const step of setupSteps) {
+      expect(step.with?.['bun-version']).toBeUndefined();
+      expect(step.with?.['bun-version-file']).toBe(
+        expectedVersionFiles.get(file) ?? 'package.json',
+      );
+    }
   }
 });
 

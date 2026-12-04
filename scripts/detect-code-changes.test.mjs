@@ -24,6 +24,11 @@ describe('code change detection', () => {
     'src/MyPackage/Calculator.cs',
     'scripts/check-file-size.mjs',
     '.github/workflows/release.yml',
+    '.node-version',
+    '.python-version',
+    'requirements-dev.in',
+    'requirements-dev.txt',
+    'csharp/requirements-dev.txt',
     'lychee.toml',
   ])('detects code change %s', (changedFile) => {
     expect(detectChangeOutputs([changedFile])).toEqual({

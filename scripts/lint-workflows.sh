@@ -1,5 +1,5 @@
 #!/bin/sh
-# Native mode must never silently skip actionlint's optional integrations.
+# actionlint skips these integrations when their executables are missing.
 set -eu
 for tool in actionlint shellcheck pyflakes; do
   command -v "$tool" >/dev/null || { echo "Required lint integration missing: $tool" >&2; exit 1; }
