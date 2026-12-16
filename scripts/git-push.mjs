@@ -10,6 +10,7 @@ export function pushRelease({
   spawn = runProcess,
   log = console.log,
   attempts = 3,
+  beforePush = (_parentRef) => {},
 }) {
   if (!Number.isInteger(attempts) || attempts < 1 || attempts > 5)
     throw Error('Invalid push attempt limit');
@@ -25,6 +26,7 @@ export function pushRelease({
       throw Error(`git ${args[0]} failed: ${result.output || result.error?.message}`);
   };
   for (let attempt = 1; attempt <= attempts; attempt++) {
+    beforePush(attempt === 1 ? null : `refs/remotes/origin/${branch}`);
     const result = run([
       'push',
       '--atomic',
