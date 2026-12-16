@@ -17,5 +17,5 @@ sh experiments/issue-82/verify-lint-integrations.sh
 sh experiments/issue-108/verify-actionlint-exception.sh
 # Remove these exact schema exceptions when rhysd/actionlint #654/#711 ship.
 actionlint -color -ignore 'unexpected key .queue. for .concurrency. section' \
-  -ignore 'specifying action "\$/\.github/actions/csharp-layout" in invalid format because ref is missing'
+  -ignore 'specifying action "\$/\.github/actions/(csharp-layout|setup-bun)" in invalid format because ref is missing'
 find scripts experiments -type f -name '*.sh' -exec shellcheck '{}' +
