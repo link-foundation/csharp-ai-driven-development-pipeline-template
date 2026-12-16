@@ -31,8 +31,8 @@ test('Node and Bun requirements match the toolchain selected by CI', () => {
       ...(config.runs?.steps ?? []),
       ...Object.values(config.jobs ?? {}).flatMap((job) => job.steps ?? []),
     ];
-    const setupSteps = steps.filter((step) =>
-      step.uses?.startsWith('oven-sh/setup-bun@'),
+    const setupSteps = steps.filter(
+      (step) => step.uses === './.github/actions/setup-bun',
     );
     if (expectedVersionFiles.has(file)) expect(setupSteps.length).toBeGreaterThan(0);
     for (const step of setupSteps) {
