@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
-  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -68,9 +67,31 @@ function runScript(repo, extraArgs = ['--mode', 'changeset']) {
   const outputFile = path.join(repo, 'gh-output.txt');
   writeFileSync(outputFile, '');
 
+  const bin = path.join(repo, 'bin');
+  mkdirSync(bin);
+  writeFileSync(
+    path.join(bin, 'dotnet'),
+    `#!/bin/sh
+echo "$1" >> calls
+if [ "$1" = msbuild ]; then
+  version=$(sed -n 's|.*<Version>\\(.*\\)</Version>.*|\\1|p' "$2")
+  [ ! -f stale ] || version=0.0.0
+  printf '{"Properties":{"Version":"%s","PackageVersion":"%s"}}' "$version" "$version"
+fi
+if [ "$1" = test ]; then
+  [ ! -f retag ] || git tag -f v2.4.0 HEAD^
+  [ ! -f fail ] || exit 1
+fi
+`,
+    { mode: 0o755 },
+  );
   const result = spawnSync('bun', ['run', SCRIPT_PATH, ...extraArgs], {
     cwd: repo,
-    env: { ...process.env, GITHUB_OUTPUT: outputFile },
+    env: {
+      ...process.env,
+      PATH: bin + path.delimiter + process.env.PATH,
+      GITHUB_OUTPUT: outputFile,
+    },
     encoding: 'utf-8',
   });
 
@@ -117,6 +138,21 @@ describe('version-and-commit', () => {
         stdout: expect.any(String),
         stderr: expect.any(String),
       });
+      expect(outputs.parent_sha).toBe(
+        execFileSync('git', ['rev-parse', 'HEAD^'], {
+          cwd: repo,
+          encoding: 'utf8',
+        }).trim(),
+      );
+      expect(outputs.generated_sha).toBe(
+        execFileSync('git', ['rev-parse', 'HEAD'], {
+          cwd: repo,
+          encoding: 'utf8',
+        }).trim(),
+      );
+      expect(readFileSync(path.join(repo, 'calls'), 'utf8').trim().split('\n')).toEqual(
+        ['msbuild', 'restore', 'build', 'test'],
+      );
       expect(outputs.already_released).not.toBe('true');
       expect(outputs.new_version).toBe('2.4.0');
       expect(outputs.version_committed).toBe('true');
@@ -143,7 +179,7 @@ describe('version-and-commit', () => {
     }
   });
 
-  test('reports already_released when the target tag does exist', () => {
+  test('rejects existing tags on a stale checkout', () => {
     const { repo, root } = setupRepo({
       startingVersion: '2.3.0',
       changesetBump: 'minor',
@@ -153,9 +189,8 @@ describe('version-and-commit', () => {
 
       const { exitCode, outputs } = runScript(repo);
 
-      expect(exitCode).toBe(0);
-      expect(outputs.already_released).toBe('true');
-      expect(outputs.new_version).toBe('2.4.0');
+      expect(exitCode).toBe(1);
+      expect(outputs.new_version).toBeUndefined();
     } finally {
       rmSync(root, { force: true, recursive: true });
     }
@@ -198,86 +233,51 @@ describe('version-and-commit', () => {
   });
 });
 
-// A fake `git` that records every invocation verbatim and behaves enough like
-// the real one (missing tag, dirty index) for the script to run to completion
-// without a repository. $GIT_STUB_LOG collects one `git <args>` line per call.
-function setupGitStub(root) {
-  const bin = path.join(root, 'stub-bin');
-  mkdirSync(bin, { recursive: true });
-  const stub = path.join(bin, 'git');
-  writeFileSync(
-    stub,
-    [
-      '#!/bin/sh',
-      'printf \'git %s\\n\' "$*" >> "$GIT_STUB_LOG"',
-      'if [ "$1" = "rev-parse" ]; then',
-      '  exit 1',
-      'fi',
-      'if [ "$1" = "diff" ] && [ "$2" = "--cached" ]; then',
-      '  exit 1',
-      'fi',
-      'exit 0',
-      '',
-    ].join('\n'),
-  );
-  chmodSync(stub, 0o755);
-  return bin;
-}
-
-describe('version-and-commit argv injection (issue #61)', () => {
-  test('a --description with shell substitution is stored, never executed', () => {
-    const root = mkdtempSync(path.join(tmpdir(), 'version-and-commit-'));
+for (const marker of ['stale', 'retag', 'fail', 'unexpected']) {
+  test(`rejects ${marker} before publishing either ref`, () => {
+    const { root, repo } = setupRepo({
+      startingVersion: '2.3.0',
+      changesetBump: 'minor',
+    });
     try {
-      const stubBin = setupGitStub(root);
-      const stubLog = path.join(root, 'git-stub.log');
-      const outputFile = path.join(root, 'gh-output.txt');
-      writeFileSync(outputFile, '');
-
-      mkdirSync(path.join(root, 'src', 'MyPackage'), { recursive: true });
-      writeFileSync(
-        path.join(root, 'src', 'MyPackage', 'MyPackage.csproj'),
-        '<Project Sdk="Microsoft.NET.Sdk">\n  <PropertyGroup>\n    <Version>2.3.0</Version>\n  </PropertyGroup>\n</Project>\n',
-      );
-
-      // The exact shape the issue demonstrates: operator text from the
-      // workflow_dispatch release form, carrying a command substitution.
-      const payload = '$(printf INJECTED >> injected.txt) "quotes" && `backticks`';
-
-      const result = spawnSync(
-        'bun',
-        [
-          'run',
-          SCRIPT_PATH,
-          '--mode',
-          'instant',
-          '--bump-type',
-          'patch',
-          '--description',
-          payload,
-        ],
-        {
-          cwd: root,
-          env: {
-            ...process.env,
-            PATH: `${stubBin}${path.delimiter}${process.env.PATH}`,
-            GIT_STUB_LOG: stubLog,
-            GITHUB_OUTPUT: outputFile,
-          },
-          encoding: 'utf-8',
-        },
-      );
-
-      expect(result.status).toBe(0);
-
-      // The payload must have reached git as text, not the shell as code.
-      const log = readFileSync(stubLog, 'utf-8');
-      expect(log).toContain(`git rev-parse --verify --quiet refs/tags/v2.3.1`);
-      expect(log).toContain(`git commit -m chore: release v2.3.1\n\n${payload}`);
-      expect(log).toContain(`git tag -a v2.3.1 -m Release v2.3.1\n\n${payload}`);
-
-      expect(existsSync(path.join(root, 'injected.txt'))).toBe(false);
+      writeFileSync(path.join(repo, marker), '');
+      if (marker === 'unexpected') git(['add', marker], repo);
+      const remote = () =>
+        execFileSync('git', ['ls-remote', 'origin'], { cwd: repo, encoding: 'utf8' });
+      const before = remote();
+      const result = runScript(repo);
+      expect(result.exitCode).toBe(1);
+      expect(result.outputs.version_committed).toBeUndefined();
+      expect(remote()).toBe(before);
     } finally {
-      rmSync(root, { force: true, recursive: true });
+      rmSync(root, { recursive: true, force: true });
     }
   });
+}
+
+test('instant release stores shell substitutions as literal commit and tag text (issue #61)', () => {
+  const { root, repo } = setupRepo({
+    startingVersion: '2.3.0',
+    changesetBump: 'minor',
+  });
+  try {
+    const payload = '$(printf INJECTED >> injected.txt) "quotes" && `backticks`';
+    const result = runScript(repo, [
+      '--mode',
+      'instant',
+      '--bump-type',
+      'patch',
+      '--description',
+      payload,
+    ]);
+    expect(result.exitCode).toBe(0);
+    for (const ref of ['HEAD', 'v2.3.1']) {
+      expect(
+        execFileSync('git', ['cat-file', '-p', ref], { cwd: repo, encoding: 'utf8' }),
+      ).toContain(payload);
+    }
+    expect(existsSync(path.join(repo, 'injected.txt'))).toBe(false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

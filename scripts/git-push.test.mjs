@@ -46,7 +46,17 @@ test('atomic push rebases a racing unrelated main update and retags the final co
       }
       return spawnSync(file, args, { ...options, cwd: local });
     };
-    pushRelease({ tag: 'v1.0.1', tagMessage: 'release', spawn, log: () => {} });
+    const parents = [];
+    pushRelease({
+      tag: 'v1.0.1',
+      tagMessage: 'release',
+      spawn,
+      log: () => {},
+      beforePush: (ref) => {
+        parents.push(ref);
+      },
+    });
+    expect(parents).toEqual([null, 'refs/remotes/origin/main']);
     expect(attempts).toBe(2);
     expect(git(remote, ['rev-parse', 'main'])).toBe(
       git(remote, ['rev-parse', 'v1.0.1^{}']),

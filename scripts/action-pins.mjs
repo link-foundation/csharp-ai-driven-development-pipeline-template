@@ -5,6 +5,7 @@ const WORKFLOW_FILES = [
     .filter((name) => /\.ya?ml$/.test(name))
     .map((name) => `.github/workflows/${name}`),
   '.github/actions/csharp-layout/action.yml',
+  '.github/actions/setup-bun/action.yml',
 ];
 
 const USES = /^\s*-?\s*uses:\s*([\w.-]+\/[\w./-]+)@(\S+)(?:\s+#\s*(\S+))?/gm;

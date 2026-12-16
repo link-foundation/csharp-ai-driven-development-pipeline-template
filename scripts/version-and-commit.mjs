@@ -356,6 +356,8 @@ try {
     process.exit(1);
   }
 
+  const git = (...args) => execArgs('git', args, true).trimEnd();
+  const basis = git('rev-parse', 'HEAD');
   const current = getCurrentVersion();
   const newVersion = calculateNewVersion(current, bumpType);
   const releaseTag = buildReleaseTag(newVersion, {
@@ -364,11 +366,9 @@ try {
 
   // Check if this version was already released
   if (checkTagExists(releaseTag)) {
-    console.log(`Tag ${releaseTag} already exists`);
-    setOutput('already_released', 'true');
-    setOutput('new_version', newVersion);
-    setOutput('release_tag', releaseTag);
-    process.exit(0);
+    throw Error(
+      `Tag ${releaseTag} already exists but the checkout has an older version`,
+    );
   }
 
   // Update version in csproj
@@ -415,7 +415,95 @@ try {
   console.log(`Created tag ${releaseTag}`);
 
   // Push changes and tag
-  pushRelease({ tag: releaseTag, tagMessage: tagMsg });
+  pushRelease({
+    tag: releaseTag,
+    tagMessage: tagMsg,
+    beforePush(parentRef) {
+      // A concurrent main update changes both the parent and the candidate.
+      const parent = parentRef ? git('rev-parse', parentRef) : basis;
+      const commit = git('rev-parse', 'HEAD');
+      const checkRefs = () => {
+        if (git('show', '-s', '--format=%P', commit) !== parent)
+          throw Error('Unexpected release parent');
+        if (
+          git('rev-parse', 'HEAD') !== commit ||
+          git('rev-parse', `refs/tags/${releaseTag}^{commit}`) !== commit
+        )
+          throw Error('Release tag or HEAD mismatch');
+        git('diff', '--exit-code', '--quiet', commit, '--');
+      };
+      checkRefs();
+      const changes = git(
+        'diff',
+        '--no-renames',
+        '--name-status',
+        '-z',
+        parent,
+        commit,
+      ).split('\0');
+      for (let i = 0; i < changes.length - 1; i += 2) {
+        const status = changes[i];
+        const file = changes[i + 1];
+        if (status === 'M' && file === CSPROJ_PATH) continue;
+        if (
+          descriptions.length &&
+          ['A', 'M'].includes(status) &&
+          file === CHANGELOG_FILE
+        )
+          continue;
+        const fragment = file.slice(CHANGESET_DIR.length + 1);
+        if (
+          mode === 'changeset' &&
+          status === 'D' &&
+          file.startsWith(CHANGESET_DIR + '/') &&
+          /^[^/]+\.md$/.test(fragment) &&
+          fragment !== 'README.md'
+        )
+          continue;
+        throw Error(`Unexpected release change: ${file}`);
+      }
+      const previous = git('show', `${parent}:${CSPROJ_PATH}`);
+      const oldVersion = [current.major, current.minor, current.patch].join('.');
+      const expected = previous.replace(
+        `<Version>${oldVersion}</Version>`,
+        `<Version>${newVersion}</Version>`,
+      );
+      if (
+        previous === expected ||
+        git('show', `${commit}:${CSPROJ_PATH}`) !== expected ||
+        (descriptions.length &&
+          !git('show', `${commit}:${CHANGELOG_FILE}`)
+            .split('\n')
+            .find((line) => line.startsWith('## ['))
+            ?.startsWith(`## [${newVersion}] - `))
+      )
+        throw Error('Stale release metadata');
+
+      const evaluated = execFileSync(
+        'dotnet',
+        [
+          'msbuild',
+          relative(csharpRootPath, CSPROJ_PATH),
+          '-nologo',
+          '-property:Configuration=Release',
+          '-getProperty:Version,PackageVersion',
+        ],
+        { cwd: csharpRootPath, encoding: 'utf8' },
+      );
+      const { Version, PackageVersion } = JSON.parse(evaluated).Properties;
+      if (Version !== newVersion || PackageVersion !== newVersion)
+        throw Error('Stale evaluated version');
+      for (const args of [
+        ['restore'],
+        ['build', '--no-restore', '--configuration', 'Release'],
+        ['test', '--no-build', '--configuration', 'Release'],
+      ])
+        execFileSync('dotnet', args, { cwd: csharpRootPath, stdio: 'inherit' });
+      checkRefs();
+      setOutput('parent_sha', parent);
+      setOutput('generated_sha', commit);
+    },
+  });
   console.log('Pushed changes and tags');
 
   setOutput('version_committed', 'true');

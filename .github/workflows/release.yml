@@ -65,7 +65,7 @@ jobs:
         uses: $/.github/actions/csharp-layout
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        uses: $/.github/actions/setup-bun
         with:
           bun-version-file: ${{ steps.csharp_layout.outputs.root }}/package.json
 
@@ -100,7 +100,7 @@ jobs:
         uses: $/.github/actions/csharp-layout
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        uses: $/.github/actions/setup-bun
         with:
           bun-version-file: ${{ steps.csharp_layout.outputs.root }}/package.json
 
@@ -151,7 +151,7 @@ jobs:
           global-json-file: global.json
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        uses: $/.github/actions/setup-bun
         with:
           bun-version-file: ${{ steps.csharp_layout.outputs.root }}/package.json
 
@@ -376,7 +376,7 @@ jobs:
         uses: $/.github/actions/csharp-layout
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        uses: $/.github/actions/setup-bun
         with:
           bun-version-file: ${{ steps.csharp_layout.outputs.root }}/package.json
 
@@ -449,7 +449,7 @@ jobs:
           global-json-file: global.json
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        uses: $/.github/actions/setup-bun
         with:
           bun-version-file: ${{ steps.csharp_layout.outputs.root }}/package.json
 
@@ -681,7 +681,7 @@ jobs:
           global-json-file: global.json
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        uses: $/.github/actions/setup-bun
         with:
           bun-version-file: ${{ steps.csharp_layout.outputs.root }}/package.json
 
@@ -837,7 +837,7 @@ jobs:
         uses: $/.github/actions/csharp-layout
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        uses: $/.github/actions/setup-bun
         with:
           bun-version-file: ${{ steps.csharp_layout.outputs.root }}/package.json
 

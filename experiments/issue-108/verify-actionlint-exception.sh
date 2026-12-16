@@ -11,8 +11,9 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: $/.github/actions/csharp-layout
+      - uses: $/.github/actions/setup-bun
 YAML
-exception='specifying action "\$/\.github/actions/csharp-layout" in invalid format because ref is missing'
+exception='specifying action "\$/\.github/actions/(csharp-layout|setup-bun)" in invalid format because ref is missing'
 actionlint -config-file .github/actionlint.yaml -no-color -ignore "$exception" "$fixture/probe.yml"
 cat >> "$fixture/probe.yml" <<'YAML'
       - uses: $/.github/actions/unknown
