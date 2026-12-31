@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Requires the SDK in global.json and Doxygen 1.18.0 on PATH.
+# Requires the SDK in global.json and Doxygen 1.19.0 on PATH.
 set -euo pipefail
 
 root="$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)"

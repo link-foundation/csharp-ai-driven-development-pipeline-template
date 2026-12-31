@@ -65,7 +65,7 @@ jobs:
     );
     expect(workflow.jobs.test.strategy.matrix.os).toEqual([
       'ubuntu-26.04',
-      'xcode-27',
+      'macos-26',
       'windows-2025',
     ]);
     expect(

@@ -2,7 +2,7 @@
 // (issue #58). lychee's --max-retries cannot retry a connection reset during
 // connect (lycheeverse/lychee#2297), so these tests pin the rule that keeps
 // the re-check from hiding real breakage: permanent failures remain final,
-// while transport errors, 429 and 5xx receive bounded retries.
+// while transport errors receive bounded retries.
 import { describe, expect, test } from 'bun:test';
 import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -159,18 +159,18 @@ describe('lychee failure classification', () => {
     ]);
   });
 
-  test('"Rejected status code" identifies a transient server response under any marker', () => {
+  test('"Rejected status code" identifies an exhausted HTTP response under any marker', () => {
     const synthetic =
       '## Errors per input\n\n' +
       '* [WEIRD] <https://x.example/> (at 1:1) | Rejected status code: 500 Internal Server Error\n';
 
     const { final, unanswered } = classifyFailures(parseLycheeFailures(synthetic));
 
-    expect(final).toHaveLength(0);
-    expect(unanswered).toHaveLength(1);
+    expect(final).toHaveLength(1);
+    expect(unanswered).toHaveLength(0);
   });
 
-  test('429 and every 5xx are retryable while client failures remain final', () => {
+  test('do not repeat lychee retries for exhausted HTTP responses', () => {
     const statuses = [401, 403, 404, 410, 429, 500, 502, 503, 504, 599];
     const failures = statuses.map((status) => ({
       marker: String(status),
@@ -178,12 +178,8 @@ describe('lychee failure classification', () => {
       detail: '',
     }));
     const { final, unanswered } = classifyFailures(failures);
-    expect(final.map((failure) => Number(failure.marker))).toEqual([
-      401, 403, 404, 410,
-    ]);
-    expect(unanswered.map((failure) => Number(failure.marker))).toEqual([
-      429, 500, 502, 503, 504, 599,
-    ]);
+    expect(final).toEqual(failures);
+    expect(unanswered).toEqual([]);
   });
 
   test('a non-http failure is final without being re-asked', () => {
@@ -570,7 +566,7 @@ test('recovered error plus timeout still reports an unresolved failure', async (
     const output = join(dir, 'outputs');
     writeFileSync(
       input,
-      '## Errors per input\n* [503] https://flappy.example/\n## Timeouts per input\n* [TIMEOUT] https://timeout.example/\n',
+      '## Errors per input\n* [ERROR] https://flappy.example/\n## Timeouts per input\n* [TIMEOUT] https://timeout.example/\n',
     );
     const { fetchImpl, calls } = stubFetch((url) =>
       url.includes('flappy') ? 200 : 404,

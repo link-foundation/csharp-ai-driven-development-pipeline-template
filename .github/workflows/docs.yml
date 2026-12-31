@@ -82,8 +82,8 @@ jobs:
 
       - name: Check documentation coverage with Doxygen
         env:
-          DOXYGEN_VERSION: '1.18.0'
-          DOXYGEN_SHA256: '14fa81bdc34171edb5f1f02b1d60e74802f0439b77fa44e592565d517d72df90'
+          DOXYGEN_VERSION: '1.19.0'
+          DOXYGEN_SHA256: '81b3d53e3bf0d99c809b027f12778bfd5f969d30a2a474d1c1c7e38a33e7eef9'
         run: |
           archive="doxygen-$DOXYGEN_VERSION.linux.bin.tar.gz"
           executable="doxygen-$DOXYGEN_VERSION/bin/doxygen"
