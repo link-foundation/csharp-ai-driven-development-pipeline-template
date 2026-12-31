@@ -324,8 +324,8 @@ Repository-wide policy tests reject floating `-latest` runner labels and require
 `init.defaultBranch=main` to be configured before every checkout.
 
 The broken-link workflow uses [`lychee.toml`](lychee.toml) to limit GitHub to
-two concurrent requests spaced one second apart. Its recovery script retries
-transport failures, HTTP 429, and 5xx using exponential backoff and
+two concurrent requests spaced one second apart. Lychee retries HTTP 408, 429 and 5xx.
+The recovery script rechecks unanswered URLs using exponential backoff and
 `Retry-After`, within a 180-second total budget. A link is recovered only after
 an accepted HTTP response. Permanent errors such as 404 and missing local
 files retain the existing Web Archive reporting and failure behavior.

@@ -76,7 +76,7 @@ jobs:
     permissions:
       contents: read
     env:
-      ZIZMOR_VERSION: '1.33.1'
+      ZIZMOR_VERSION: '1.34.0'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -87,7 +87,7 @@ jobs:
       #
       # Use the same explicit analyser version for both audit passes.
       - name: Audit workflow files
-        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        uses: zizmorcore/zizmor-action@1e39f8d373aa54ec2f761ee0c382a90848d21b38 # v0.10.0
         with:
           advanced-security: false
           annotations: true
@@ -106,7 +106,7 @@ jobs:
       # importing the noise. This also covers any image references added later.
       - name: Audit for pedantic-only high-severity findings
         timeout-minutes: 5
-        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        uses: zizmorcore/zizmor-action@1e39f8d373aa54ec2f761ee0c382a90848d21b38 # v0.10.0
         with:
           advanced-security: false
           annotations: true

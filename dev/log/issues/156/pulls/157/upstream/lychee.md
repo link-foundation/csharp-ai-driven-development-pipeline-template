@@ -1,0 +1,3 @@
+Retested with the 0.25.0 Linux arm64 release. Rejected HTTP response retries now work upstream, so our workflow delegates those to Lychee. The connect reset case still needs the fallback.
+
+Run `python experiments/issue-108/reproduce-lychee-reset.py /path/to/lychee` from https://github.com/link-foundation/csharp-ai-driven-development-pipeline-template/pull/157. The URL is a link in a Markdown file so the checker returns a link failure (exit 2). The local socket accepts and immediately resets each TLS connection. With --max-retries 2 the probe reports one connection and exit 2. Please consider classifying transient connect errors such as ConnectionReset before returning false for is_connect(), retaining the configured attempt bound.

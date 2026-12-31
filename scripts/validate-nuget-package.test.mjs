@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { makeZip } from '../experiments/issue-82/zip-fixture.mjs';
 import { validatePackage } from './validate-nuget-package.mjs';
 // Cold Roslyn inline-task compilation can exceed Bun's five-second default.
-// Bun 1.4.4 ignores test.timeout in bunfig; set a finite limit for this file.
+// Bun 1.5.0 ignores test.timeout in bunfig; set a finite limit for this file.
 setDefaultTimeout(30000);
 const spec =
   '<package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd"><metadata><id>Example.Package</id><version>1.2.3</version><authors>Example Owner</authors><description>Example library</description><license type="expression">Unlicense</license></metadata></package>';

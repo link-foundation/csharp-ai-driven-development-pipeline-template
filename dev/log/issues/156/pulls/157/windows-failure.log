@@ -1,0 +1,22 @@
+2824	Test (windows-2025)	UNKNOWN STEP	2026-12-25T19:36:54.3365311Z [xUnit.net 00:00:00.78]     MyPackage.Tests.CalculatorTests+DelayAsyncTests.DelayAsync_WaitsMinimumTime [FAIL]
+2825	Test (windows-2025)	UNKNOWN STEP	2026-12-25T19:36:54.3366339Z [xUnit.net 00:00:00.78]       Delay should wait at least 0.1 seconds, but waited 0.0998s
+2826	Test (windows-2025)	UNKNOWN STEP	2026-12-25T19:36:54.3368503Z [xUnit.net 00:00:00.78]       Stack Trace:
+2827	Test (windows-2025)	UNKNOWN STEP	2026-12-25T19:36:54.3378628Z [xUnit.net 00:00:00.78]         D:\a\csharp-ai-driven-development-pipeline-template\csharp-ai-driven-development-pipeline-template\tests\MyPackage.Tests\CalculatorTests.cs(163,0): at MyPackage.Tests.CalculatorTests.DelayAsyncTests.DelayAsync_WaitsMinimumTime()
+2828	Test (windows-2025)	UNKNOWN STEP	2026-12-25T19:36:54.3380153Z [xUnit.net 00:00:00.78]         --- End of stack trace from previous location ---
+2829	Test (windows-2025)	UNKNOWN STEP	2026-12-25T19:36:54.3662164Z [xUnit.net 00:00:00.81]   Finished:    MyPackage.Tests (ID = 'dba7aa62f66c3db1c1352f4d7473a29bca826a936a30b22e852ee3219e6b8120')
+2830	Test (windows-2025)	UNKNOWN STEP	2026-12-25T19:36:54.4423648Z   Passed MyPackage.Tests.CalculatorTests+AddTests.Add_VariousInputs_ReturnsExpectedResult(a: 0, b: 0, expected: 0) [1 ms]
+2831	Test (windows-2025)	UNKNOWN STEP	2026-12-25T19:36:54.4424957Z   Passed MyPackage.Tests.CalculatorTests+AddTests.Add_VariousInputs_ReturnsExpectedResult(a: -100, b: 50, expected: -50) [1 ms]
+2832	Test (windows-2025)	UNKNOWN STEP	2026-12-25T19:36:54.4426398Z   Passed MyPackage.Tests.CalculatorTests+AddTests.Add_VariousInputs_ReturnsExpectedResult(a: 9223372036854775806, b: 1, expected: 9223372036854775807) [1 ms]
+2833	Test (windows-2025)	UNKNOWN STEP	2026-12-25T19:36:54.4427298Z   Passed MyPackage.Tests.CalculatorTests+DelayAsyncTests.DelayAsync_ZeroDelay_CompletesQuickly [2 ms]
+2834	Test (windows-2025)	UNKNOWN STEP	2026-12-25T19:36:54.4427996Z   Passed MyPackage.Tests.CalculatorTests+AddTests.Add_NegativeNumbers_ReturnsCorrectSum [1 ms]
+2835	Test (windows-2025)	UNKNOWN STEP	2026-12-25T19:36:54.4429624Z   Failed MyPackage.Tests.CalculatorTests+DelayAsyncTests.DelayAsync_WaitsMinimumTime [101 ms]
+2836	Test (windows-2025)	UNKNOWN STEP	2026-12-25T19:36:54.4430099Z   Error Message:
+2837	Test (windows-2025)	UNKNOWN STEP	2026-12-25T19:36:54.4430418Z    Delay should wait at least 0.1 seconds, but waited 0.0998s
+2838	Test (windows-2025)	UNKNOWN STEP	2026-12-25T19:36:54.4430698Z   Stack Trace:
+2839	Test (windows-2025)	UNKNOWN STEP	2026-12-25T19:36:54.4431743Z      at MyPackage.Tests.CalculatorTests.DelayAsyncTests.DelayAsync_WaitsMinimumTime() in D:\a\csharp-ai-driven-development-pipeline-template\csharp-ai-driven-development-pipeline-template\tests\MyPackage.Tests\CalculatorTests.cs:line 163
+2840	Test (windows-2025)	UNKNOWN STEP	2026-12-25T19:36:54.4432814Z --- End of stack trace from previous location ---
+2841	Test (windows-2025)	UNKNOWN STEP	2026-12-25T19:36:54.4471881Z
+2842	Test (windows-2025)	UNKNOWN STEP	2026-12-25T19:36:54.4496035Z Test Run Failed.
+2843	Test (windows-2025)	UNKNOWN STEP	2026-12-25T19:36:54.4496309Z Total tests: 21
+2844	Test (windows-2025)	UNKNOWN STEP	2026-12-25T19:36:54.4496842Z      Passed: 20
+2845	Test (windows-2025)	UNKNOWN STEP	2026-12-25T19:36:54.4497191Z      Failed: 1

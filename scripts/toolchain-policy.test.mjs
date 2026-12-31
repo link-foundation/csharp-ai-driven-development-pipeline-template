@@ -47,7 +47,7 @@ test('Node and Bun requirements match the toolchain selected by CI', () => {
 test('documentation restores its committed local tool and validates toolchain changes', () => {
   const workflow = read('.github/workflows/docs.yml');
   expect(workflow).toContain('run: dotnet tool restore');
-  expect(workflow).toContain('run: dotnet tool run docfx docfx.json -o _site');
+  expect(workflow).toContain('run: python scripts/docfx.py docfx.json -o _site');
   const manifest = JSON.parse(read('.config/dotnet-tools.json'));
   expect(manifest.tools.docfx.version).toMatch(/^\d+\.\d+\.\d+$/);
   /** @type {Record<string, any>} */
@@ -63,6 +63,9 @@ test('documentation restores its committed local tool and validates toolchain ch
       'global.json',
       'Directory.Build.props',
       '.config/dotnet-tools.json',
+      'scripts/docfx.py',
+      'scripts/test_docfx.py',
+      '.python-version',
     ])
       expect(config.on[event].paths).toContain(file);
 });

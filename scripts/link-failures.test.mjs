@@ -8,7 +8,7 @@ import { main, parseLycheeFailures } from './recheck-broken-links.mjs';
 const mixed = `| Errors | 1 |
 | Timeouts | 1 |
 ## Errors per input
-* [503] <https://recovered.example/>
+* [503] <https://exhausted.example/>
 ## Timeouts per input
 * [TIMEOUT] <https://timeout.example/>
 ## Redirects per input
@@ -17,7 +17,7 @@ const mixed = `| Errors | 1 |
 
 test('both failure sections are parsed; redirects are excluded', () => {
   expect(parseLycheeFailures(mixed).map((item) => item.url)).toEqual([
-    'https://recovered.example/',
+    'https://exhausted.example/',
     'https://timeout.example/',
   ]);
   expect(extractBrokenLinks(mixed).urls).toHaveLength(2);
@@ -44,7 +44,7 @@ for (const report of [
     expect(() => validateLycheeReport(report, '2')).toThrow();
   });
 
-test('a recovered 503 never hides an unrecovered timeout in the verdict', async () => {
+test('a recovered timeout never hides an exhausted 503', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'lychee-timeouts-'));
   const overrides = {
     LYCHEE_OUTPUT: join(directory, 'report.md'),
@@ -63,15 +63,15 @@ test('a recovered 503 never hides an unrecovered timeout in the verdict', async 
     await main({
       fetchImpl: async (url) => {
         calls.push(String(url));
-        return { status: String(url).includes('recovered') ? 200 : 404 };
+        return { status: 200 };
       },
     });
-    expect(calls).toHaveLength(2);
+    expect(calls).toEqual(['https://timeout.example/']);
     expect(readFileSync(overrides.GITHUB_OUTPUT, 'utf8')).toContain(
       'all_recovered=false',
     );
     expect(readFileSync(overrides.RECOVERED_OUTPUT, 'utf8').trim()).toBe(
-      'https://recovered.example/',
+      'https://timeout.example/',
     );
     process.env.LYCHEE_EXIT_CODE = '3';
     await expect(

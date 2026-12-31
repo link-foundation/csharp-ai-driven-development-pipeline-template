@@ -1,0 +1,9 @@
+163959570660	Release Preflight	completed	failure
+163959570988	Check Codecov token	completed	failure
+163959571175	Detect Changes	completed	success
+163959572872	Create Changeset PR	completed	skipped
+163981422741	Lint and Format Check	completed	success
+163981425211	Changeset Validation	completed	skipped
+163987172285	Test (ubuntu-26.04)	completed	success
+163987172379	Test (windows-2025)	completed	success
+163987172392	Test (xcode-27)	queued

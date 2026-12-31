@@ -4,7 +4,7 @@
 const request = fetch;
 
 /**
- * Re-check transport failures, rate limits and server outages (issues #58, #68).
+ * Re-check transport failures (issues #58, #68).
  *
  * lychee's --max-retries cannot retry a connection reset during connect
  * (lycheeverse/lychee#2297: the error is classified by its phase, and the
@@ -14,11 +14,9 @@ const request = fetch;
  * asks those URLs again, outside lychee, round-robin with a doubling wait
  * inside a wall-clock budget that expires well before the job cap.
  *
- * HTTP 429 and 5xx are transient and deserve another attempt. Permanent
- * statuses such as 404 remain final and are never re-checked. The same holds
- * for failures that are not http(s) URLs at
- * all (missing local files, unresolvable root-relative links): no probe could
- * ever answer them, so they go straight to the "final" bucket.
+ * Lychee 0.25 retries rejected HTTP statuses itself. Only use the local
+ * HTTP retry policy if a previously silent host responds during recovery.
+ * Missing local files and other non-HTTP failures remain final.
  *
  * Usage:
  *   node scripts/recheck-broken-links.mjs
@@ -104,10 +102,7 @@ export function parseLycheeFailures(content) {
  * Split failures by whether asking again could ever change the verdict.
  *
  * Numeric markers and "Rejected status code" details identify HTTP responses.
- * 429 and 5xx join transport failures in the retry bucket; other statuses and
- * non-http URLs remain final. The historical `unanswered` property holds all
- * retry candidates, including transient HTTP responses.
- *
+ * Lychee already exhausted its retry budget for those responses.
  * @param {{marker: string, url: string, detail: string}[]} failures
  * @returns {{final: {marker: string, url: string, detail: string}[], unanswered: {marker: string, url: string, detail: string}[]}}
  */
@@ -116,15 +111,10 @@ export function classifyFailures(failures) {
   const unanswered = [];
 
   for (const failure of failures) {
-    const status = Number(
-      /^\d{3}$/.test(failure.marker)
-        ? failure.marker
-        : /rejected status code:\s*(\d{3})/i.exec(failure.detail)?.[1],
-    );
     const hostAnswered =
       /^\d{3}$/.test(failure.marker) || /rejected status code/i.test(failure.detail);
     const isHttp = /^https?:\/\//i.test(failure.url);
-    if (!isHttp || (hostAnswered && !isTransientStatus(status))) {
+    if (!isHttp || hostAnswered) {
       final.push(failure);
     } else {
       unanswered.push(failure);

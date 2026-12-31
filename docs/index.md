@@ -14,8 +14,9 @@ GitHub Pages deployment workflow.
 
 `docfx.json` at the repository root drives a [DocFX](https://dotnet.github.io/docfx/)
 build. The documentation workflow checks XML comments across the C# solution,
-runs Doxygen for coverage, and builds the site with
-`dotnet tool run docfx docfx.json -o _site --warningsAsErrors`.
+runs Doxygen for coverage, and restores DocFX with `dotnet tool restore`.
+Use the Python launcher to apply the YamlDotNet security update in a private copy when running
+`python scripts/docfx.py docfx.json -o _site --warningsAsErrors`.
 
 To configure Pages for a repository created from this template, set
 **Settings → Pages → Source = GitHub Actions** and the repository variable

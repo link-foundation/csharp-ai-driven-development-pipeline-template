@@ -1,0 +1,102 @@
+{
+  "url": "https://api.github.com/repos/link-foundation/csharp-ai-driven-development-pipeline-template/issues/156",
+  "repository_url": "https://api.github.com/repos/link-foundation/csharp-ai-driven-development-pipeline-template",
+  "labels_url": "https://api.github.com/repos/link-foundation/csharp-ai-driven-development-pipeline-template/issues/156/labels{/name}",
+  "comments_url": "https://api.github.com/repos/link-foundation/csharp-ai-driven-development-pipeline-template/issues/156/comments",
+  "events_url": "https://api.github.com/repos/link-foundation/csharp-ai-driven-development-pipeline-template/issues/156/events",
+  "html_url": "https://github.com/link-foundation/csharp-ai-driven-development-pipeline-template/issues/156",
+  "id": 7408992213,
+  "node_id": "I_kwDOQv0tmc8AAAABuZw_1Q",
+  "number": 156,
+  "title": "Update all dependencies in all languages to their latest versions",
+  "user": {
+    "login": "konard",
+    "id": 1431904,
+    "node_id": "MDQ6VXNlcjE0MzE5MDQ=",
+    "avatar_url": "https://avatars.githubusercontent.com/u/1431904?v=4",
+    "gravatar_id": "",
+    "url": "https://api.github.com/users/konard",
+    "html_url": "https://github.com/konard",
+    "followers_url": "https://api.github.com/users/konard/followers",
+    "following_url": "https://api.github.com/users/konard/following{/other_user}",
+    "gists_url": "https://api.github.com/users/konard/gists{/gist_id}",
+    "starred_url": "https://api.github.com/users/konard/starred{/owner}{/repo}",
+    "subscriptions_url": "https://api.github.com/users/konard/subscriptions",
+    "organizations_url": "https://api.github.com/users/konard/orgs",
+    "repos_url": "https://api.github.com/users/konard/repos",
+    "events_url": "https://api.github.com/users/konard/events{/privacy}",
+    "received_events_url": "https://api.github.com/users/konard/received_events",
+    "type": "User",
+    "user_view_type": "public",
+    "site_admin": false
+  },
+  "labels": [
+    {
+      "id": 12890362851,
+      "node_id": "LA_kwDOQv0tmc8AAAADAFNT4w",
+      "url": "https://api.github.com/repos/link-foundation/csharp-ai-driven-development-pipeline-template/labels/dependencies",
+      "name": "dependencies",
+      "color": "0366d6",
+      "default": false,
+      "description": "Pull requests that update a dependency file",
+      "archived_at": null,
+      "archived_by": null
+    }
+  ],
+  "state": "open",
+  "locked": false,
+  "assignees": [],
+  "milestone": null,
+  "comments": 1,
+  "created_at": "2026-12-31T11:33:14Z",
+  "updated_at": "2026-12-31T12:34:58Z",
+  "closed_at": null,
+  "assignee": null,
+  "author_association": "MEMBER",
+  "issue_field_values": [],
+  "type": {
+    "id": 22969355,
+    "node_id": "IT_kwDOCoAzvc4BXnwL",
+    "name": "Task",
+    "description": "A specific piece of work",
+    "color": "yellow",
+    "created_at": "2024-07-20T19:06:39Z",
+    "updated_at": "2024-07-20T19:06:39Z",
+    "is_enabled": true
+  },
+  "status": {
+    "id": 4,
+    "name": "In progress",
+    "category": "started"
+  },
+  "active_lock_reason": null,
+  "sub_issues_summary": {
+    "total": 0,
+    "completed": 0,
+    "percent_completed": 0
+  },
+  "issue_dependencies_summary": {
+    "blocked_by": 0,
+    "total_blocked_by": 0,
+    "blocking": 0,
+    "total_blocking": 0
+  },
+  "body": "### Open Dependabot pull requests handled before this issue was created\n\nThese open Dependabot pull requests were merged automatically, **without waiting for CI/CD**, so this work starts from the versions Dependabot had already proposed:\n\n- [#137](https://github.com/link-foundation/csharp-ai-driven-development-pipeline-template/pull/137) chore(deps): bump dotnet-sdk from 11.0.100 to 11.0.101 → `main` — all 27 check(s) passing\n- [#138](https://github.com/link-foundation/csharp-ai-driven-development-pipeline-template/pull/138) chore(deps): bump the codeql group across 1 directory with 2 updates → `main` — still running: CI/CD Pipeline / Detect Changes, Security / CodeQL (csharp), Workflows / Lint Workflows, Security / CodeQL (actions), Security / CodeQL (javascript-typescript), Security / Dependency Review, Workflows / zizmor, CI/CD Pipeline / Release Preflight, Security / Full Dependency Audit, Security / Helper Checks, Security / Artifact Upload Probe — recreated by Dependabot on top of the base branch first\n- [#139](https://github.com/link-foundation/csharp-ai-driven-development-pipeline-template/pull/139) chore(deps-dev): bump @types/node from 26.6.11 to 26.6.12 → `main` — all 25 check(s) passing\n- [#140](https://github.com/link-foundation/csharp-ai-driven-development-pipeline-template/pull/140) Bump Microsoft.Bcl.AsyncInterfaces from 11.0.0 to 11.0.1 → `main` — all 27 check(s) passing\n- [#141](https://github.com/link-foundation/csharp-ai-driven-development-pipeline-template/pull/141) Bump Microsoft.NET.Test.Sdk from 18.12.0 to 18.13.0 → `main` — all 27 check(s) passing\n- [#142](https://github.com/link-foundation/csharp-ai-driven-development-pipeline-template/pull/142) chore(deps): bump peter-evans/create-pull-request from 8.1.3 to 8.1.4 → `main` — still running: CI/CD Pipeline / Detect Changes, Security / CodeQL (csharp), Workflows / Lint Workflows, Security / CodeQL (actions), Security / CodeQL (javascript-typescript), Security / Dependency Review, Workflows / zizmor, CI/CD Pipeline / Release Preflight, Security / Full Dependency Audit, Security / Helper Checks, Security / Artifact Upload Probe — recreated by Dependabot on top of the base branch first\n- [#144](https://github.com/link-foundation/csharp-ai-driven-development-pipeline-template/pull/144) chore(deps): bump actions/upload-pages-artifact from 5.0.0 to 5.0.1 → `main` — not passing: [CI/CD Pipeline / Test (windows-2025)](https://github.com/link-foundation/csharp-ai-driven-development-pipeline-template/actions/runs/51837168008/job/160260119092) (failure), [CI/CD Pipeline / Pipeline Status](https://github.com/link-foundation/csharp-ai-driven-development-pipeline-template/actions/runs/51837168008/job/160260460340) (failure)\n- [#145](https://github.com/link-foundation/csharp-ai-driven-development-pipeline-template/pull/145) chore(deps-dev): bump typescript from 7.0.2 to 7.1.2 → `main` — all 25 check(s) passing\n\n**Fix every error these merges introduced.** Their CI/CD was not waited for, and the checks listed above were not passing at merge time. Look at the CI/CD runs of the default branch after these merges, reproduce each failing build, test, lint, type-check, security or deprecation error they caused, and fix all of them as part of this issue. Do not revert a merged update to make a check pass — adapt the code, the configuration or the workflow instead. The work is not done until CI/CD of the default branch is green again.\n\nThese Dependabot pull requests could not be merged automatically and are still open:\n\n- [#143](https://github.com/link-foundation/csharp-ai-driven-development-pipeline-template/pull/143) chore(deps-dev): bump eslint from 10.16.0 to 10.17.0 → `main` — not passing: [CI/CD Pipeline / Test (xcode-27)](https://github.com/link-foundation/csharp-ai-driven-development-pipeline-template/actions/runs/51837161568/job/160271969552) (cancelled), [CI/CD Pipeline / Pipeline Status](https://github.com/link-foundation/csharp-ai-driven-development-pipeline-template/actions/runs/51837161568/job/160277666491) (failure) — conflicts with the base branch; Dependabot was asked to recreate it (`@dependabot recreate`) but had not finished when this issue was created\n- [#146](https://github.com/link-foundation/csharp-ai-driven-development-pipeline-template/pull/146) chore(deps-dev): bump prettier from 3.10.2 to 3.10.3 → `main` — not passing: [CI/CD Pipeline / Test (xcode-27)](https://github.com/link-foundation/csharp-ai-driven-development-pipeline-template/actions/runs/51837182227/job/160272086343) (cancelled), [CI/CD Pipeline / Pipeline Status](https://github.com/link-foundation/csharp-ai-driven-development-pipeline-template/actions/runs/51837182227/job/160277789205) (failure) — conflicts with the base branch; Dependabot was asked to recreate it (`@dependabot recreate`) but had not finished when this issue was created\n\nApply each of these updates in this issue’s pull request, at the same or a newer version, and fix the errors that made it unmergeable — a failing check, a conflict, or a repository setting such as a disabled auto-merge. List each of them in the pull request description as superseded by it. Do not rely on Dependabot to close them once your pull request is merged: it does not when its configuration no longer covers the changed file (link-assistant/hive-mind#3863); the next `--update-all-dependencies` run closes every one the default branch has superseded.\n\n### Dependency ecosystems detected in this repository\n\nUpdate **every** ecosystem below, in this order (most of the repository first). One pull request may cover them all, but each ecosystem must end up fully current — not partially.\n\n1. **JavaScript / TypeScript**\n   - Detected languages: JavaScript\n   - Manifests: `package.json`\n   - Lockfiles to regenerate and commit: `bun.lock`\n   - Update everything: `npx npm-check-updates -u && npm install`\n   - `npm update` stays inside the existing semver ranges and never crosses a major; `npm-check-updates -u` rewrites package.json to the `latest` dist-tag.\n\n2. **Python**\n   - Detected languages: Python\n   - Manifests: `requirements-dev.in`, `requirements-dev.txt`\n   - Update everything: `uv lock --upgrade  •  pip-compile --upgrade  •  poetry update`\n   - Raise the floors in pyproject.toml as well: a `>=` floor years below the resolved version means CI and a fresh install are not testing the same tree. Drop upper bounds that exclude the current release.\n\n3. **C# / .NET**\n   - Detected languages: C#\n   - Manifests: `Directory.Build.props`, `examples/BasicUsage.csproj`, `global.json`, `src/MyPackage/MyPackage.csproj`, `tests/MyPackage.Tests/MyPackage.Tests.csproj`\n   - Lockfiles to regenerate and commit: `examples/packages.lock.json`, `src/MyPackage/packages.lock.json`, `tests/MyPackage.Tests/packages.lock.json`\n   - Update everything: `dotnet outdated -u  (dotnet-outdated)  •  dotnet list package --outdated`\n   - Check `TargetFramework` at the same time; a test SDK or xunit major usually moves with it.\n\n4. **GitHub Actions**\n   - Manifests: `.github/actions/csharp-layout/action.yml`, `.github/actions/setup-bun/action.yml`, `.github/workflows/docs.yml`, `.github/workflows/links.yml`, `.github/workflows/release.yml`, `.github/workflows/rerun-infrastructure-failures.yml`, `.github/workflows/security.yml`, `.github/workflows/workflows.yml`\n   - Update everything: bump every `uses:` reference to the newest release (tag or pinned digest)\n   - Actions pinned to a stale major (`actions/checkout@v3`) are the most common source of deprecation warnings in an otherwise green pipeline. Update reusable workflows and composite `action.yml` files too.\n\n5. **Infrastructure as code**\n   - Manifests: `.pre-commit-config.yaml`\n   - Update everything: `terraform init -upgrade  •  helm dependency update  •  pre-commit autoupdate  •  git submodule update --remote`\n\nDetected languages with no dependency manifest of their own: HTML, Shell. Check whether they pull dependencies through one of the ecosystems above.\n\n### Keeping them current\n\n`.github/dependabot.yml` already exists — verify it covers every ecosystem and directory listed above, then keep it in sync with any manifest this work adds or moves.\n\nThe ecosystems found in this repository correspond to these entries:\n\n```yaml\nversion: 2\nupdates:\n  - package-ecosystem: 'bun'\n    directory: '/'\n    schedule:\n      interval: 'weekly'\n  - package-ecosystem: 'pip'\n    directory: '/'\n    schedule:\n      interval: 'weekly'\n  - package-ecosystem: 'nuget'\n    directories:\n      - '/'\n      - '/examples'\n      - '/src/MyPackage'\n      - '/tests/MyPackage.Tests'\n    schedule:\n      interval: 'weekly'\n  - package-ecosystem: 'dotnet-sdk'\n    directory: '/'\n    schedule:\n      interval: 'weekly'\n  - package-ecosystem: 'github-actions'\n    directory: '/'\n    schedule:\n      interval: 'weekly'\n  - package-ecosystem: 'pre-commit'\n    directory: '/'\n    schedule:\n      interval: 'weekly'\n```\n\n[Renovate](https://docs.renovatebot.com/) is the alternative if grouped or automerged updates are wanted instead.\n\nUpdate all dependencies to their latest versions, in JavaScript / TypeScript, Python, C# / .NET, GitHub Actions, Infrastructure as code. \"All\" is literal: development dependencies, transitive lockfile entries, build plugins, test runners, linters, base images, GitHub Actions, and the language/toolchain versions themselves.\n\nFor each ecosystem, produce a table of every dependency with the version pinned today and the version released today, resolved from the registry — not from memory. Anything left behind must have a written reason recorded (an upstream bug, a dropped platform, a paid tier), not silence.\n\nCross major versions deliberately. Read the changelog and the migration guide for every major bump, adapt the code to the new API, and remove the shims the old version needed. A constraint loosened or a test skipped to make a major \"pass\" is not an update.\n\nUse the new features. Where a newer version replaces something this repository implements by hand, delete the hand-rolled copy and use the upstream feature, so there is less duplicated code and logic afterwards than before.\n\nMake the constraints honest: raise floors that are years below what is actually installed, drop upper bounds that exclude the current release, and regenerate and commit every lockfile so a fresh install and CI resolve the same tree.\n\nIf the same dependency is pinned in more than one place — several language implementations, a Dockerfile, a workflow — bring every pin to the same version. A repository that pins one library at four different versions has four different behaviours.\n\nRun the full build, test and lint suite of every ecosystem after updating, and make CI green. Resolve every new deprecation warning the update introduces rather than leaving it for the next reader.\n\nCheck the security advisories for the tree as it stands afterwards (`npm audit`, `cargo audit`, `pip-audit`, `bundle audit`, `dotnet list package --vulnerable`, or the ecosystem equivalent) and make sure the update leaves none unresolved.\n\nReport to each dependency’s upstream all general logic or duplicated code that belongs in that dependency, missing features, and bugs that lead to workarounds in this repository. Search existing upstream issues first, then create or update a report with a minimal reproducible example, affected versions, the local workaround, and a suggested fix in code or feature proposal; link every report from the pull request. Keep necessary workarounds in this repository so upstream fixes do not block the pull request.\n\nFollow the dependency-update practices collected in [https://github.com/link-assistant/hive-mind/blob/main/docs/DEPENDENCY-UPDATE-BEST-PRACTICES.md](https://github.com/link-assistant/hive-mind/blob/main/docs/DEPENDENCY-UPDATE-BEST-PRACTICES.md).\n\nPlease plan and execute everything in this single pull request, you have unlimited time and context, as context auto-compacts and you can continue indefinitely, until it is each and every requirement fully addressed, and everything is totally done.\n\n---\n\n<details>\n<summary>Context collected by <code>/fix --update-all-dependencies</code></summary>\n\n- **Repository:** [link-foundation/csharp-ai-driven-development-pipeline-template](https://github.com/link-foundation/csharp-ai-driven-development-pipeline-template)\n- **Default branch:** `main`\n- **Latest commit:** `19a8c91` ([commit](https://github.com/link-foundation/csharp-ai-driven-development-pipeline-template/commit/19a8c917d754d9eb41382b58806ee873afa239f8)) — Merge pull request #142 from link-foundation/dependabot/github_actions/peter-evans/create-pull-request-8.1.4\n- **Ecosystems detected:** 5\n- **Manifest files found:** 17\n- **Collected by:** hive-mind `2.63.3`\n\n**Detected languages**\n\n- **JavaScript** — 84.4%\n- **HTML** — 6.4%\n- **Python** — 4.1%\n- **Shell** — 3.3%\n- **C#** — 1.7%\n\n</details>",
+  "closed_by": null,
+  "reactions": {
+    "url": "https://api.github.com/repos/link-foundation/csharp-ai-driven-development-pipeline-template/issues/156/reactions",
+    "total_count": 0,
+    "+1": 0,
+    "-1": 0,
+    "laugh": 0,
+    "hooray": 0,
+    "confused": 0,
+    "heart": 0,
+    "rocket": 0,
+    "eyes": 0
+  },
+  "timeline_url": "https://api.github.com/repos/link-foundation/csharp-ai-driven-development-pipeline-template/issues/156/timeline",
+  "performed_via_github_app": null,
+  "state_reason": null,
+  "pinned_comment": null
+}

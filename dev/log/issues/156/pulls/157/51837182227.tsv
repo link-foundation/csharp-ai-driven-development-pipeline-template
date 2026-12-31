@@ -1,0 +1,13 @@
+160272086343	Test (xcode-27)	completed	cancelled
+160272086485	Release Preflight	completed	success
+160272087209	Lint and Format Check	completed	success
+160272087487	Test (windows-2025)	completed	success
+160272087738	Test (ubuntu-26.04)	completed	success
+160272119915	Detect Changes	completed	success
+160272130667	Changeset Validation	completed	success
+160272144178	Create Changeset PR	completed	skipped
+160272145519	Check Codecov token	completed	skipped
+160277789205	Pipeline Status	completed	failure
+160277790125	Build Package	completed	skipped
+160277792003	Instant Release	completed	skipped
+160277792118	Release	completed	skipped

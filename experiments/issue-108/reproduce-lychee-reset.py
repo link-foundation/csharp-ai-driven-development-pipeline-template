@@ -33,14 +33,15 @@ with socket.socket() as server:
     try:
         with tempfile.TemporaryDirectory() as directory:
             url = f'https://127.0.0.1:{server.getsockname()[1]}/'
+            Path(directory, 'input.md').write_text(f'<{url}>')
             result = subprocess.run(
                 [binary, '--no-progress', '--max-retries', '2',
-                 '--retry-wait-time', '1', '--timeout', '2', url],
+                 '--retry-wait-time', '1', '--timeout', '2', '--format', 'markdown', 'input.md'],
                 cwd=directory, text=True, capture_output=True, check=False)
             print(result.stdout, result.stderr)
             print(json.dumps({'configured_retries': 2, 'connections': len(attempts),
                               'exit_code': result.returncode}))
-            assert result.returncode != 0
+            assert result.returncode == 2, 'Expected a link failure, not an input error'
             assert len(attempts) == 1, 'Upstream retry behavior changed; revisit workaround'
     finally:
         stop.set()
