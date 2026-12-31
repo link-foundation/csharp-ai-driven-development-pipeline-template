@@ -152,11 +152,24 @@ export function validateAudit(audit, graph, expected) {
     }
   }
 }
+export class PrerequisiteError extends Error {}
+
+export function reportGateFailure(error) {
+  if (
+    error instanceof PrerequisiteError &&
+    /: (failure|cancelled)$/.test(error.message)
+  )
+    console.error(`::error::${error.message}`);
+  throw error;
+}
+
 export function validateJobResults(needs, required) {
   if (!object(needs)) throw Error('Missing job results');
   for (const name of required)
-    if (needs[name]?.result !== 'success')
-      throw Error(`Required job ${name}: ${needs[name]?.result ?? 'missing'}`);
+    if (needs[name]?.result !== 'success') {
+      const message = `Required job ${name}: ${needs[name]?.result ?? 'missing'}`;
+      throw new PrerequisiteError(message);
+    }
 }
 export function findProjects(directory = '.') {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -186,10 +199,14 @@ if (
     }
   } else if (process.argv[2] === 'audit')
     validateAudit(read(process.argv[3]), read(process.argv[4]), findProjects());
-  else if (process.argv[2] === 'jobs')
-    validateJobResults(
-      JSON.parse(process.env.NEEDS_JSON || '{}'),
-      process.argv.slice(3),
-    );
-  else throw Error('Expected sarif, audit or jobs command');
+  else if (process.argv[2] === 'jobs') {
+    try {
+      validateJobResults(
+        JSON.parse(process.env.NEEDS_JSON || '{}'),
+        process.argv.slice(3),
+      );
+    } catch (error) {
+      reportGateFailure(error);
+    }
+  } else throw Error('Expected sarif, audit or jobs command');
 }

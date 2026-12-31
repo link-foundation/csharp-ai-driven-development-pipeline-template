@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 const helper = new URL('./detect-code-changes.mjs', import.meta.url).href;
 
 // Run the real helper in an isolated process: CSHARP_ROOT is read at import time.
-function compareMove(event, root, source, destination, editOnly = false) {
+function compareMove(event, root, source, destination, editOnly = false, before = '') {
   const directory = mkdtempSync(join(tmpdir(), 'change-detection-'));
   const git = (...args) =>
     execFileSync('git', args, { cwd: directory, encoding: 'utf8' }).trim();
@@ -34,6 +34,11 @@ function compareMove(event, root, source, destination, editOnly = false) {
     }
     git('add', '.');
     git('commit', '--quiet', '-m', 'Change source');
+    if (event === 'push') {
+      writeFileSync(join(directory, 'README.md'), 'docs');
+      git('add', '.');
+      git('commit', '--quiet', '-m', 'Docs only');
+    }
     const head = git('rev-parse', 'HEAD');
     return JSON.parse(
       execFileSync(
@@ -43,7 +48,7 @@ function compareMove(event, root, source, destination, editOnly = false) {
           '-e',
           `
       import { getChangedFiles, detectChangeOutputs } from ${JSON.stringify(helper)};
-      const files = getChangedFiles();
+      const files = getChangedFiles().filter(file=>file!=='README.md');
       console.log(JSON.stringify({ files, outputs: detectChangeOutputs(files) }));
     `,
         ],
@@ -54,7 +59,7 @@ function compareMove(event, root, source, destination, editOnly = false) {
             ...process.env,
             CSHARP_ROOT: root,
             GITHUB_EVENT_NAME: event,
-            GITHUB_BASE_SHA: base,
+            GITHUB_BASE_SHA: before || base,
             GITHUB_HEAD_SHA: head,
           },
         },
@@ -96,3 +101,15 @@ for (const event of ['push', 'pull_request']) {
     });
   }
 }
+
+test('initial push lists the full tree with literal path delimiters', () => {
+  const file = 'src/ odd\nname.cs';
+  const result = compareMove('push', '.', file, file, true, '0'.repeat(40));
+  expect(result.files).toEqual([file]);
+  expect(result.outputs['any-code-changed']).toBe('true');
+});
+test('unresolved push base fails instead of falling back to the last commit', () => {
+  expect(() =>
+    compareMove('push', '.', 'source.cs', 'source.cs', true, 'f'.repeat(40)),
+  ).toThrow();
+});

@@ -57,14 +57,13 @@ test('derived verification key cannot establish original push glob', async () =>
   const result = await checkNugetAuthentication({
     apiKey: 'provided',
     packageId: 'Example.Package',
-    publishedVersion: '1.0.0',
     fetchImpl: async () => {
       calls++;
       return { ok: true, json: async () => ({ Key: 'derived-secret' }) };
     },
   });
   expect(result).toMatchObject({
-    status: 'ok',
+    status: 'unknown',
     authenticated: true,
     authorized: 'unknown',
     auth: 'token-fallback',
@@ -94,3 +93,37 @@ test('NuGet denial includes the safely quoted server warning without the API key
   expect(result.detail).not.toContain('secret-value');
   expect(result.detail).toContain('authenticates but has no push scope');
 });
+
+for (const status of [200, 401, 403, 404, 503]) {
+  test(`existing ID checks the original key against an indexed version (HTTP ${status})`, async () => {
+    const calls = [];
+    const result = await checkNugetAuthentication({
+      apiKey: 'fixture',
+      packageId: 'Example.Package',
+      publishedVersion: '1.0.0',
+      fetchImpl: async (url, options) => {
+        calls.push([url, options]);
+        return options.method === 'POST'
+          ? { ok: true, json: async () => ({ Key: 'temp' }) }
+          : { ok: status === 200, status };
+      },
+    });
+    expect(calls).toEqual([
+      [
+        'https://www.nuget.org/api/v2/verifykey/Example.Package/1.0.0',
+        expect.objectContaining({
+          method: 'GET',
+          redirect: 'error',
+          headers: { 'X-NuGet-ApiKey': 'fixture' },
+        }),
+      ],
+    ]);
+    expect(result.status).toBe(
+      status === 200 ? 'ok' : [401, 403].includes(status) ? 'failed' : 'unknown',
+    );
+    expect(result.authorized).toBe(
+      status === 200 ? true : status === 403 ? false : 'unknown',
+    );
+    expect(JSON.stringify(result)).not.toContain('fixture');
+  });
+}

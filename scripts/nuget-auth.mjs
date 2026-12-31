@@ -33,7 +33,7 @@ export async function checkNugetAuthentication({
   apiKey = '',
   packageId = '',
   nugetUser: _nugetUser = '',
-  publishedVersion: _publishedVersion = '',
+  publishedVersion = '',
   fetchImpl = request,
 } = {}) {
   const selected = selectNugetCredential({ oidcOutcome, oidcKey, apiKey });
@@ -60,16 +60,17 @@ export async function checkNugetAuthentication({
       detail: `${selected.reason} Package identity unresolved; cannot probe fallback.`,
     };
   try {
-    const response = await fetchImpl(
-      `https://www.nuget.org/api/v2/package/create-verification-key/${encodeURIComponent(packageId)}`,
-      {
-        method: 'POST',
-        redirect: 'error',
-        headers: { 'X-NuGet-ApiKey': apiKey, 'Content-Length': '0' },
-        body: '',
-        signal: AbortSignal.timeout(20000),
-      },
-    );
+    const id = encodeURIComponent(packageId);
+    const endpoint = publishedVersion
+      ? `verifykey/${id}/${encodeURIComponent(publishedVersion)}`
+      : `package/create-verification-key/${id}`;
+    const response = await fetchImpl(`https://www.nuget.org/api/v2/${endpoint}`, {
+      method: publishedVersion ? 'GET' : 'POST',
+      redirect: 'error',
+      headers: { 'X-NuGet-ApiKey': apiKey },
+      ...(publishedVersion ? {} : { body: '' }),
+      signal: AbortSignal.timeout(20000),
+    });
     if (!response.ok) {
       await response.body?.cancel?.();
       return {
@@ -87,6 +88,14 @@ export async function checkNugetAuthentication({
         } x-nuget-warning: ${JSON.stringify((response.headers?.get?.('x-nuget-warning') ?? '').replaceAll(apiKey, '[redacted]'))}. ${NUGET_AUTH_HINT}`,
       };
     }
+    if (publishedVersion)
+      return {
+        ...result,
+        status: 'ok',
+        authenticated: true,
+        authorized: true,
+        detail: 'NuGet verified the original fallback key for the indexed package.',
+      };
     const payload = await response.json();
     if (typeof payload.Key !== 'string' || !payload.Key)
       return {
@@ -97,7 +106,7 @@ export async function checkNugetAuthentication({
       };
     return {
       ...result,
-      status: 'ok',
+      status: 'unknown',
       authenticated: true,
       detail: `${selected.reason} Fallback key validity checked. A derived verification key does not prove the original key package glob; publication must enforce push authorization.`,
     };

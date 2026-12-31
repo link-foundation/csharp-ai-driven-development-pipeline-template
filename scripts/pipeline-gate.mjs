@@ -1,6 +1,6 @@
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
-import { validateJobResults } from './security-gates.mjs';
+import { validateJobResults, reportGateFailure } from './security-gates.mjs';
 import {
   createGitHubClient,
   failedJobs,
@@ -30,7 +30,10 @@ export function checkPipeline({
     needs['detect-changes'].outputs['any-code-changed'] === 'true';
   if (code) expected.push('lint', 'test', 'build');
   if (event === 'pull_request') {
-    if (code) expected.push('changeset-check');
+    const fragment = needs['detect-changes'].outputs['changeset-required'];
+    if (!['true', 'false'].includes(fragment) || (!code && fragment === 'true'))
+      throw Error('Missing or inconsistent changeset verdict');
+    if (fragment === 'true') expected.push('changeset-check');
     if (isCodecovEligiblePullRequest) expected.push('codecov-token');
   }
   if (event === 'push' && ref === 'refs/heads/main') {
@@ -87,7 +90,7 @@ export async function explainAttempt({
         .map((job) => job.name)
         .join(
           ', ',
-        )}. GitHub could not provide a runner; no code ran. rerun-infrastructure-failures.yml reruns these automatically.`,
+        )}. GitHub could not provide a runner; no code ran. rerun-infrastructure-failures.yml retries capacity-only failures automatically.`,
     );
   const unacquiredIds = new Set(unacquired.map((job) => job.id));
   // This job is still in progress, so failedJobs never lists the gate itself.
@@ -133,5 +136,5 @@ if (
       console.log(`::notice::Could not inspect job runners: ${error.message}`);
     }
   }
-  if (failure) throw failure;
+  if (failure) reportGateFailure(failure);
 }

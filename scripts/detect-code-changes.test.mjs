@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { detectChangeOutputs } from './detect-code-changes.mjs';
+import { detectChangeOutputs, requiresChangeset } from './detect-code-changes.mjs';
 
 const EXCLUDED_EVENT_MATRIX = [
   ['pull_request', 'experiments/repro.mjs'],
@@ -45,4 +45,15 @@ describe('code change detection', () => {
       ]),
     ).toEqual({ 'any-code-changed': 'true' });
   });
+});
+
+test.each([
+  'scripts/prepare_nuget.py',
+  'csharp/Directory.Build.targets',
+  'build/new.unknown',
+  'src/new-input',
+])('checks %s without expanding fragment policy', (file) => {
+  expect(detectChangeOutputs([file])['any-code-changed']).toBe('true');
+  expect(requiresChangeset([file])).toBe(false);
+  expect(requiresChangeset([file, 'src/Program.cs'])).toBe(true);
 });

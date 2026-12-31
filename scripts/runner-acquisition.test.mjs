@@ -184,6 +184,7 @@ describe('rerun decision', () => {
     ]))
       expect(
         decideRerun({
+          jobs: [unacquired.job],
           run: { ...run, run_attempt: attempt },
           latestRunId: 7,
           unacquired: [unacquired.job],
@@ -191,12 +192,21 @@ describe('rerun decision', () => {
       ).toBe(/** @type {any} */ (action));
   });
   test('leaves real failures, superseded runs and unfinished runs alone', () => {
-    expect(decideRerun({ run, latestRunId: 7, unacquired: [] }).action).toBe('nothing');
     expect(
-      decideRerun({ run, latestRunId: 8, unacquired: [unacquired.job] }).action,
+      decideRerun({ jobs: [unacquired.job], run, latestRunId: 7, unacquired: [] })
+        .action,
     ).toBe('nothing');
     expect(
       decideRerun({
+        jobs: [unacquired.job],
+        run,
+        latestRunId: 8,
+        unacquired: [unacquired.job],
+      }).action,
+    ).toBe('nothing');
+    expect(
+      decideRerun({
+        jobs: [unacquired.job],
         run: { ...run, status: 'in_progress', conclusion: null },
         latestRunId: 7,
         unacquired: [unacquired.job],
@@ -208,6 +218,67 @@ describe('rerun decision', () => {
 describe('rerunInfrastructureFailures', () => {
   const macos = { ...unacquired.job, id: 2, name: 'Test (xcode-27)' };
   const annotations = { 2: unacquired.annotations };
+
+  test('mixed failures and unexplained cancellations block replay', async () => {
+    for (const job of [
+      testFailed,
+      { ...superseded.job, id: 4 },
+      { ...testFailed, conclusion: 'timed_out' },
+    ]) {
+      const { api, calls } = runApi({ jobs: [macos, job], annotations });
+      expect(
+        (await rerunInfrastructureFailures({ api, repo: REPO, runId: 7 })).action,
+      ).toBe('nothing');
+      expect(calls.some((call) => call.startsWith('POST'))).toBe(false);
+    }
+  });
+  test('partial or repeated IDs never trigger a mutation', async () => {
+    for (const jobs of [[macos], [macos, macos]]) {
+      const { api, calls } = runApi({ jobs, annotations });
+      const partial = (path) =>
+        path.includes('/jobs?') ? { jobs, total_count: 2 } : api(path);
+      await expect(
+        rerunInfrastructureFailures({ api: partial, repo: REPO, runId: 7 }),
+      ).rejects.toThrow();
+      expect(calls.some((call) => call.startsWith('POST'))).toBe(false);
+    }
+  });
+  test('only proven gate propagation permits replay', async () => {
+    for (const [step, message, action] of [
+      ['Check aggregate pipeline status', 'Required job test: cancelled', 'rerun'],
+      ['Check aggregate pipeline status', 'Required job lint: failure', 'nothing'],
+      ['Check aggregate pipeline status', 'Other error', 'nothing'],
+      ['Setup', 'Required job test: cancelled', 'nothing'],
+    ]) {
+      const gate = {
+        ...testFailed,
+        name: 'Pipeline Status',
+        steps: [{ name: step, conclusion: 'failure' }],
+      };
+      const { api } = runApi({
+        jobs: [macos, gate],
+        annotations: { ...annotations, 3: [{ message }] },
+      });
+      expect(
+        (await rerunInfrastructureFailures({ api, repo: REPO, runId: 7, dryRun: true }))
+          .action,
+      ).toBe(action);
+    }
+  });
+  test.each(['/runs/7', '/workflows/11/runs'])(
+    'rechecks %s before mutation',
+    async (route) => {
+      const { api, calls } = runApi({ jobs: [macos], annotations });
+      let reads = 0;
+      const stale = (path, options) =>
+        path.split('?')[0].endsWith(route) && ++reads === 2 ? {} : api(path, options);
+      expect(
+        (await rerunInfrastructureFailures({ api: stale, repo: REPO, runId: 7 }))
+          .action,
+      ).toBe('nothing');
+      expect(calls.some((call) => call.startsWith('POST'))).toBe(false);
+    },
+  );
 
   test('requests "rerun failed jobs" once for an unacquired job', async () => {
     const { api, calls } = runApi({ jobs: [passed(1, 'Lint'), macos], annotations });
@@ -310,7 +381,7 @@ describe('pipeline gate explanation', () => {
       log: (line) => logs.push(line),
     });
     expect(logs).toEqual([
-      '::error title=Hosted runner not acquired::Test (xcode-27). GitHub could not provide a runner; no code ran. rerun-infrastructure-failures.yml reruns these automatically.',
+      '::error title=Hosted runner not acquired::Test (xcode-27). GitHub could not provide a runner; no code ran. rerun-infrastructure-failures.yml retries capacity-only failures automatically.',
     ]);
   });
 
@@ -359,8 +430,8 @@ describe('GitHub client', () => {
           total_count: 101,
           jobs:
             page === 1
-              ? Array.from({ length: 100 }, (_, id) => ({ id }))
-              : [{ id: 100 }],
+              ? Array.from({ length: 100 }, (_, id) => ({ id: id + 1 }))
+              : [{ id: 101 }],
         }),
       };
     };
