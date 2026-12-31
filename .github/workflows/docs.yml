@@ -23,6 +23,9 @@ on:
       - 'Directory.Build.props'
       - 'MyPackage.sln'
       - '.config/dotnet-tools.json'
+      - 'scripts/docfx.py'
+      - 'scripts/test_docfx.py'
+      - '.python-version'
       - '.github/workflows/docs.yml'
   pull_request:
     branches: [main]
@@ -37,6 +40,9 @@ on:
       - 'Directory.Build.props'
       - 'MyPackage.sln'
       - '.config/dotnet-tools.json'
+      - 'scripts/docfx.py'
+      - 'scripts/test_docfx.py'
+      - '.python-version'
       - '.github/workflows/docs.yml'
   workflow_dispatch:
 
@@ -71,6 +77,13 @@ jobs:
         with:
           global-json-file: global.json
 
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+
+      - name: Check DocFX package verification
+        run: python -m unittest discover -s scripts -p test_docfx.py
+
       - name: Install DocFX
         run: dotnet tool restore
 
@@ -94,7 +107,7 @@ jobs:
           "$RUNNER_TEMP/$executable" Doxyfile
 
       - name: Build documentation site
-        run: dotnet tool run docfx docfx.json -o _site --warningsAsErrors
+        run: python scripts/docfx.py docfx.json -o _site --warningsAsErrors
 
       - name: List built site (debug)
         run: |

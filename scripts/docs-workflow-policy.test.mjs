@@ -98,7 +98,9 @@ describe('docs workflow policy', () => {
     const buildJob = getJobBlocks(workflow).get('build');
     const buildStep = getStepBlock(buildJob, 'Build documentation site');
 
-    expect(buildStep).toContain('docfx docfx.json -o _site --warningsAsErrors');
+    expect(buildStep).toContain(
+      'python scripts/docfx.py docfx.json -o _site --warningsAsErrors',
+    );
     expect(buildStep).not.toContain('DEPLOY_GITHUB_PAGES');
     expect(buildStep).not.toContain(PAGES_DEPLOYMENT_OPT_IN);
   });

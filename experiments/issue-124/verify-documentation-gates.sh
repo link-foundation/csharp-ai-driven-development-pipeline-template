@@ -9,7 +9,7 @@ trap 'if [[ $? -eq 0 ]]; then rm -rf "$scratch"; else echo "Logs and fixtures re
 # Copy the current sources and build settings without existing build outputs.
 cd "$root"
 git ls-files -z --cached --others --exclude-standard -- \
-  .config .editorconfig Directory.Build.props Doxyfile docfx.json docs examples global.json MyPackage.sln src tests |
+  .config scripts/docfx.py .editorconfig Directory.Build.props Doxyfile docfx.json docs examples global.json MyPackage.sln src tests |
   tar --create --file - --null --files-from - |
   tar --extract --file - --directory "$scratch"
 cd "$scratch"
@@ -34,12 +34,12 @@ for project in src/MyPackage/MyPackage.csproj tests/MyPackage.Tests/MyPackage.Te
 done
 
 dotnet tool restore > tool-restore.log 2>&1
-dotnet tool run docfx docfx.json -o _site --warningsAsErrors > docfx-clean.log 2>&1
+python scripts/docfx.py docfx.json -o _site --warningsAsErrors > docfx-clean.log 2>&1
 printf '\n[Broken link](documentation-probe-missing.md)\n' >> docs/index.md
-dotnet tool run docfx docfx.json -o _site > docfx-warning.log 2>&1
+python scripts/docfx.py docfx.json -o _site > docfx-warning.log 2>&1
 grep -F 'documentation-probe-missing.md' docfx-warning.log
 expect_failure 'documentation-probe-missing.md' docfx-error.log \
-  dotnet tool run docfx docfx.json -o _site --warningsAsErrors
+  python scripts/docfx.py docfx.json -o _site --warningsAsErrors
 
 doxygen Doxyfile > doxygen-clean.log 2>&1
 cat > examples/documentation-probe.hpp <<'EOF'
