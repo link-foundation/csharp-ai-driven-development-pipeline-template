@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 namespace MyPackage;
 
 /// <summary>
@@ -37,7 +39,7 @@ public static class Calculator
     public static long Multiply(long a, long b) => a * b;
 
     /// <summary>
-    /// Delays execution for the specified duration.
+    /// Delays execution for at least the specified duration unless canceled.
     /// </summary>
     /// <param name="seconds">Duration to wait in seconds.</param>
     /// <param name="cancellationToken">Optional cancellation token.</param>
@@ -50,6 +52,17 @@ public static class Calculator
     public static async Task DelayAsync(double seconds, CancellationToken cancellationToken = default)
     {
         var duration = TimeSpan.FromSeconds(seconds);
+        var start = Stopwatch.GetTimestamp();
         await Task.Delay(duration, cancellationToken).ConfigureAwait(false);
+
+        // Timer ticks can arrive early, and Task.Delay truncates fractional milliseconds.
+        // Round the remainder up so a sub-millisecond wait always yields.
+        var elapsed = Stopwatch.GetElapsedTime(start);
+        while (elapsed < duration)
+        {
+            var remaining = TimeSpan.FromMilliseconds(Math.Ceiling((duration - elapsed).TotalMilliseconds));
+            await Task.Delay(remaining, cancellationToken).ConfigureAwait(false);
+            elapsed = Stopwatch.GetElapsedTime(start);
+        }
     }
 }

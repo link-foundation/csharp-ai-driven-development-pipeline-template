@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Xunit;
 
 namespace MyPackage.Tests;
@@ -151,16 +152,19 @@ public class CalculatorTests
         /// <summary>
         /// Verifies that a delay lasts at least as long as requested.
         /// </summary>
+        /// <param name="seconds">Requested duration, including a fractional millisecond.</param>
         /// <returns>A task that completes when the minimum duration has been verified.</returns>
-        [Fact]
-        public async Task DelayAsync_WaitsMinimumTime()
+        [Theory]
+        [InlineData(0.1)]
+        [InlineData(0.0009)]
+        public async Task DelayAsync_WaitsMinimumTime(double seconds)
         {
-            var start = DateTime.UtcNow;
+            var start = Stopwatch.GetTimestamp();
 
-            await Calculator.DelayAsync(0.1, TestContext.Current.CancellationToken);
+            await Calculator.DelayAsync(seconds, TestContext.Current.CancellationToken);
 
-            var elapsed = DateTime.UtcNow - start;
-            Assert.True(elapsed.TotalSeconds >= 0.1, $"Delay should wait at least 0.1 seconds, but waited {elapsed.TotalSeconds:F4}s");
+            var elapsed = Stopwatch.GetElapsedTime(start);
+            Assert.True(elapsed >= TimeSpan.FromSeconds(seconds), $"Expected at least {seconds}s, waited {elapsed.TotalSeconds:F7}s");
         }
 
         /// <summary>
@@ -170,11 +174,11 @@ public class CalculatorTests
         [Fact]
         public async Task DelayAsync_ZeroDelay_CompletesQuickly()
         {
-            var start = DateTime.UtcNow;
+            var start = Stopwatch.GetTimestamp();
 
             await Calculator.DelayAsync(0.0, TestContext.Current.CancellationToken);
 
-            var elapsed = DateTime.UtcNow - start;
+            var elapsed = Stopwatch.GetElapsedTime(start);
             Assert.True(elapsed.TotalSeconds < 0.1, $"Zero delay should complete quickly, but took {elapsed.TotalSeconds:F4}s");
         }
 
