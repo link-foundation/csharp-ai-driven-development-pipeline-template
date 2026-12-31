@@ -1,5 +1,5 @@
 # Reduce GitHub secondary rate limits. Keep lychee's default accepted statuses:
-# 429 and 5xx are retried by scripts/recheck-broken-links.mjs, never accepted.
+# Lychee retries HTTP 408, 429 and 5xx. Only unanswered links need recovery.
 [hosts."github.com"]
 concurrency = 2
 request_interval = "1s"
