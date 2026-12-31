@@ -298,6 +298,7 @@ export async function main({
   const visibilityCheck = await checkNugetPackageVisibility({ packageId, fetchImpl });
   const keyCheck = await checkNugetAuthentication({
     apiKey,
+    publishedVersion: visibilityCheck.latestVersion,
     oidcOutcome: process.env.NUGET_OIDC_OUTCOME,
     oidcKey: process.env.NUGET_OIDC_KEY,
     packageId,

@@ -245,8 +245,9 @@ describe('preflight authentication integration', () => {
             status: 200,
             body: { versions: ['0.3.16'] },
           },
-          'POST https://www.nuget.org/api/v2/package/create-verification-key/MyPackage':
-            { status: apiKey === 'unlist-only' ? 403 : 401 },
+          'GET https://www.nuget.org/api/v2/verifykey/MyPackage/0.3.16': {
+            status: apiKey === 'unlist-only' ? 403 : 401,
+          },
         });
         const decision = await main({
           fetchImpl,
