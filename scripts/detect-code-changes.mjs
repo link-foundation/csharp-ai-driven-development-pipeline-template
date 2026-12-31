@@ -8,7 +8,7 @@
  *
  * Key behavior:
  * - For PRs: compares PR head against base branch
- * - For pushes: compares HEAD against HEAD^
+ * - For pushes: compares the previous tip against the pushed tip
  * - Excludes certain folders and file types from "code changes" detection
  *
  * Excluded from code changes (don't require changesets):
@@ -24,15 +24,17 @@
  *
  * Environment variables (set by GitHub Actions):
  *   - GITHUB_EVENT_NAME: 'pull_request' or 'push'
- *   - GITHUB_BASE_SHA: Base commit SHA for PR
- *   - GITHUB_HEAD_SHA: Head commit SHA for PR
+ *   - GITHUB_BASE_SHA: Base commit SHA for PR or previous push tip
+ *   - GITHUB_HEAD_SHA: Head commit SHA for PR or push
  *
  * Outputs (written to GITHUB_OUTPUT):
+ *   - changeset-required: whether the existing release fragment policy applies
  *   - any-code-changed: 'true' if any code files changed after applying the exclusion policy
  */
 
 import { execFileSync } from 'child_process';
 import { appendFileSync } from 'fs';
+import { printUntrusted } from './print-untrusted.mjs';
 
 const CSHARP_ROOT = String(process.env.CSHARP_ROOT ?? '')
   .trim()
@@ -44,7 +46,7 @@ function prefixCsharpRoot(folder) {
 }
 
 function git(args) {
-  return execFileSync('git', args, { encoding: 'utf8' }).trim();
+  return execFileSync('git', args, { encoding: 'utf8' });
 }
 
 /**
@@ -65,34 +67,20 @@ function setOutput(name, value) {
  * @returns {string[]} Array of changed file paths
  */
 export function getChangedFiles() {
-  // Keep deleted source paths when files move into folders excluded below.
-  if (process.env.GITHUB_EVENT_NAME === 'pull_request') {
-    const base = process.env.GITHUB_BASE_SHA || '';
-    const head = process.env.GITHUB_HEAD_SHA || '';
-    if (![base, head].every((sha) => /^[a-f0-9]{40,64}$/i.test(sha)))
-      throw Error('Invalid or missing PR commit identity');
-    try {
-      git(['cat-file', '-e', base]);
-    } catch {
-      git(['fetch', 'origin', base]);
-    }
-    return git(['diff', '--no-renames', '--name-only', base, head, '--'])
-      .split('\n')
-      .filter(Boolean);
-  }
-  // Only a genuinely absent parent permits the initial-commit path.
-  let hasParent = true;
+  const base = process.env.GITHUB_BASE_SHA || '';
+  const head = process.env.GITHUB_HEAD_SHA || '';
+  if (![base, head].every((sha) => /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(sha)))
+    throw Error('Invalid or missing commit identity');
+  if (process.env.GITHUB_EVENT_NAME === 'push' && /^0+$/.test(base))
+    return git(['ls-tree', '-rz', '--name-only', head]).split('\0').filter(Boolean);
   try {
-    git(['rev-parse', '--verify', 'HEAD^']);
+    git(['cat-file', '-e', base]);
   } catch {
-    hasParent = false;
+    git(['fetch', 'origin', base]);
   }
-  return git(
-    hasParent
-      ? ['diff', '--no-renames', '--name-only', 'HEAD^', 'HEAD', '--']
-      : ['ls-tree', '--name-only', '-r', 'HEAD'],
-  )
-    .split('\n')
+  // Preserve deleted paths on moves, whitespace and embedded newlines.
+  return git(['diff', '--no-renames', '--name-only', '-z', base, head, '--'])
+    .split('\0')
     .filter(Boolean);
 }
 
@@ -137,15 +125,19 @@ export function isExcludedFromCodeChanges(filePath) {
  */
 export function detectChangeOutputs(changedFiles) {
   const includedFiles = changedFiles.filter((file) => !isExcludedFromCodeChanges(file));
+  return { 'any-code-changed': String(includedFiles.length > 0) };
+}
+
+// Preserve the existing release fragment policy independently of validation.
+export function requiresChangeset(changedFiles) {
+  const includedFiles = changedFiles.filter((file) => !isExcludedFromCodeChanges(file));
   const codePattern =
     /\.(cs|csproj|sln|props|mjs|js|ts|sh|json|yml|yaml|toml|lock)$|\.github\/workflows\//;
   const toolchainPattern =
     /(?:^|\/)(?:\.(?:node|python)-version|requirements-dev\.(?:in|txt))$/;
-  const codeChanged = includedFiles.some(
+  return includedFiles.some(
     (file) => codePattern.test(file) || toolchainPattern.test(file),
   );
-
-  return { 'any-code-changed': codeChanged ? 'true' : 'false' };
 }
 
 /**
@@ -160,7 +152,7 @@ function detectChanges() {
   if (changedFiles.length === 0) {
     console.log('  (none)');
   } else {
-    changedFiles.forEach((file) => console.log(`  ${file}`));
+    changedFiles.forEach((file) => printUntrusted(`  ${JSON.stringify(file)}`));
   }
   console.log('');
 
@@ -173,11 +165,12 @@ function detectChanges() {
   if (codeChangedFiles.length === 0) {
     console.log('  (none)');
   } else {
-    codeChangedFiles.forEach((file) => console.log(`  ${file}`));
+    codeChangedFiles.forEach((file) => printUntrusted(`  ${JSON.stringify(file)}`));
   }
   console.log('');
 
   const outputs = detectChangeOutputs(changedFiles);
+  setOutput('changeset-required', String(requiresChangeset(changedFiles)));
   setOutput('any-code-changed', outputs['any-code-changed']);
 
   console.log('\nChange detection completed.');

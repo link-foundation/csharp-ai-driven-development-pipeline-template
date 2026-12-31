@@ -191,7 +191,7 @@ The GitHub Actions workflow provides:
 5. **Release**: Automated versioning, NuGet publishing, and GitHub releases
 6. **Infrastructure-failure reruns**: a job that GitHub never handed to a
    hosted runner (for example macOS during capacity constraints) is rerun
-   automatically, at most twice
+   automatically, at most twice, when no independent failures are present
 
 Set the Codecov upload token as the `CODECOV_TOKEN` Actions secret under
 **Settings → Secrets and variables → Actions**. The pipeline checks for it on
@@ -266,10 +266,11 @@ builds/tests/docs remain fatal. Each method and sanitized reason is logged;
 the final selected push must succeed. Keys never pass between jobs.
 
 Preflight distinguishes configuration, authentication and authorization.
-Username presence is configuration only. PackageVerify can reject a push-only
-key (including HTTP 400/403), and a derived verification key cannot prove the
-original key's package glob. Unsupported probes report unverified status;
-actual publication enforces authorization. GitHub repository reads verify
+Username presence is configuration only. For an indexed package, preflight
+checks the original fallback key against a published version. HTTP 401 or
+403 blocks publication. Before first publication the verification-key request
+checks credential validity only. Package authorization remains unknown until
+publication. Unavailable probes are reported as warnings. GitHub repository reads verify
 identity/access but cannot prove protected-branch writes. GH006/GH013 failures
 require an authorized automation identity or approved flow, never weaker rules
 or a force push. Fork PR preflight is report-only and needs no publishing secrets.
@@ -302,7 +303,15 @@ Release naming adapts to the repository layout automatically. A normal C# reposi
 
 **Manual Release** (via workflow_dispatch):
 - `instant` mode: Immediate version bump and release
-- `changeset-pr` mode: Creates a PR with changeset for review
+- `changeset-pr` creates a PR with a changeset for review. A writer should
+  review it and select **Approve workflows to run** when prompted. The
+  dispatch reports blocked or missing checks for the generated head.
+  Wait for all required checks before merging.
+
+For unattended PR creation, install a GitHub App on this repository with
+Contents and Pull requests write access. Set the `RELEASE_APP_CLIENT_ID`
+Actions variable and `RELEASE_APP_PRIVATE_KEY` secret. Without the variable,
+the workflow uses `GITHUB_TOKEN` and leaves approval to a writer.
 
 ### Workflow Maintenance
 
@@ -331,11 +340,13 @@ multiple attempts". The job has no runner and no steps, so no code ran, yet
 the release and Pipeline Status gates see a failed job.
 
 - [`rerun-infrastructure-failures.yml`](.github/workflows/rerun-infrastructure-failures.yml)
-  runs after every failed `CI/CD Pipeline` run and, through
+  runs after every failed `CI/CD Pipeline` or `Security` run and, through
   [`scripts/runner-acquisition.mjs`](scripts/runner-acquisition.mjs), reruns
   the failed jobs (and the release and status gates that depended on them)
   only when a job is runnerless, stepless **and** carries the not-acquired
-  annotation. A job cancelled by concurrency while queued also has no runner
+  annotation. Missing jobs, duplicate IDs, unrelated failures and unexplained
+  cancellations prevent recovery. A failed status gate must identify the
+  affected prerequisite in its aggregate check. A job cancelled by concurrency while queued also has no runner
   and no steps; the annotation tells the two apart. Jobs that ran and failed
   are never rerun, superseded runs are left alone, and after attempt 3 the
   workflow fails with the `gh run rerun <id> --failed` command to use later.

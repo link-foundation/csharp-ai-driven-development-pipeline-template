@@ -23,6 +23,7 @@ function fixture({
   needs['release-preflight'].result = 'success';
   if (event !== 'workflow_dispatch') {
     needs['detect-changes'].result = 'success';
+    needs['detect-changes'].outputs['changeset-required'] = String(code);
     needs['detect-changes'].outputs['any-code-changed'] = String(code);
   }
   if (code || event === 'workflow_dispatch')
@@ -99,4 +100,16 @@ test('main rejects missing Codecov configuration even when automatic release is 
   data.needs['codecov-token'].result = 'failure';
   data.needs.release.result = 'skipped';
   expect(() => checkPipeline(data)).toThrow('codecov-token');
+});
+
+test('helper-only PRs require validation even without a release fragment', () => {
+  const data = fixture();
+  data.needs['detect-changes'].outputs['changeset-required'] = 'false';
+  data.needs['changeset-check'].result = 'skipped';
+  expect(() => checkPipeline(data)).not.toThrow();
+  for (const job of ['lint', 'test', 'build']) {
+    data.needs[job].result = 'skipped';
+    expect(() => checkPipeline(data)).toThrow(job);
+    data.needs[job].result = 'success';
+  }
 });
