@@ -57,9 +57,9 @@ def nuget_graph(ref):
     return versions, parents
 
 
-def python_graph():
+def python_graph(ref=None):
     versions = defaultdict(set)
-    for name, version in re.findall(r'^([\w.-]+)==([^\s]+)', load('requirements-dev.txt', None), re.M):
+    for name, version in re.findall(r'^([\w.-]+)==([^\s]+)', load('requirements-dev.txt', ref), re.M):
         versions[name].add(version)
     return versions, {}
 
@@ -122,7 +122,7 @@ if __name__ == '__main__':
         before_graph, _ = graph(arguments.baseline)
         after_graph, parent_constraints = graph(None)
         table(ecosystem_name, before_graph, after_graph, parent_constraints, exception='See the analysis.')
-    table('PyPI', {}, *python_graph())
+    table('PyPI', python_graph(arguments.baseline)[0], *python_graph())
     if arguments.docfx_bundles:
         before_dir, after_dir = arguments.docfx_bundles
         table('NuGet', docfx_bundle(before_dir), docfx_bundle(after_dir), {},
