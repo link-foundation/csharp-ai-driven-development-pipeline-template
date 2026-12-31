@@ -64,3 +64,17 @@ describe('security workflow policy', () => {
     expect(download).toContain('node --throw-deprecation scripts/zip-archive.mjs');
   });
 });
+
+test('all CodeQL events including schedules, dispatch, reopened PRs and retries extract without TRAP writes', () => {
+  const steps = /** @type {any} */ (Bun.YAML.parse(readWorkflow())).jobs.codeql.steps;
+  const init = steps.filter((step) =>
+    step.uses?.startsWith('github/codeql-action/init@'),
+  );
+  expect(init.map((step) => step.with['trap-caching'])).toEqual([false]);
+  for (const step of steps.filter(
+    (step) =>
+      step.uses?.startsWith('github/codeql-action/') ||
+      step.run?.includes('security-gates.mjs sarif'),
+  ))
+    expect(step.if).toBeUndefined();
+});
