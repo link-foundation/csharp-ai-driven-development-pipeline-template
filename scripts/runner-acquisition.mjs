@@ -38,7 +38,9 @@ export function isRunnerless(job) {
     job?.status === 'completed' &&
     ['cancelled', 'failure'].includes(job.conclusion) &&
     !job.runner_name &&
-    (job.steps ?? []).length === 0
+    Array.isArray(job.steps) &&
+    job.steps.length === 0 &&
+    !job.runner_id
   );
 }
 
@@ -60,6 +62,61 @@ export function failedJobs(jobs) {
   );
 }
 
+const gates = {
+  'Pipeline Status': {
+    step: 'Check aggregate pipeline status',
+    dependencies: {
+      'detect-changes': 'Detect Changes',
+      'changeset-check': 'Changeset Validation',
+      lint: 'Lint and Format Check',
+      test: 'Test',
+      build: 'Build Package',
+      'codecov-token': 'Check Codecov token',
+      'release-preflight': 'Release Preflight',
+      release: 'Release',
+      'instant-release': 'Instant Release',
+      'changeset-pr': 'Create Changeset PR',
+    },
+  },
+  'Security Status': {
+    step: 'Require every expected security result',
+    dependencies: {
+      codeql: 'CodeQL',
+      audit: 'Full Dependency Audit',
+      'helper-checks': 'Helper Checks',
+      'artifact-upload': 'Artifact Upload Probe',
+      'artifact-download': 'Artifact Download Probe',
+      'dependency-review': 'Dependency Review',
+    },
+  },
+};
+
+function failedGate(job) {
+  const gate = Object.hasOwn(gates, job.name) && gates[job.name];
+  if (!gate || job.conclusion !== 'failure' || !Array.isArray(job.steps)) return false;
+  const errors = job.steps.filter(
+    (step) => !['success', 'skipped'].includes(step.conclusion),
+  );
+  return (
+    errors.length === 1 &&
+    errors[0].name === gate.step &&
+    errors[0].conclusion === 'failure'
+  );
+}
+
+function propagated(job, annotations, unacquired) {
+  if (!failedGate(job)) return false;
+  return annotations.some(({ message }) => {
+    const match = /^Required job ([a-z-]+): (failure|cancelled)$/.exec(message);
+    if (!match) return false;
+    const name = gates[job.name].dependencies[match[1]];
+    return (
+      name &&
+      unacquired.some((lost) => lost.name === name || lost.name.startsWith(name + ' ('))
+    );
+  });
+}
+
 /**
  * Decide what to do with a completed run.
  * @returns {{ action: 'nothing' | 'rerun' | 'give-up', reason: string }}
@@ -67,6 +124,8 @@ export function failedJobs(jobs) {
 export function decideRerun({
   run,
   latestRunId,
+  jobs,
+  annotations = new Map(),
   unacquired,
   maxAttempts = MAX_ATTEMPTS,
 }) {
@@ -83,7 +142,19 @@ export function decideRerun({
   if (!unacquired.length)
     return {
       action: 'nothing',
-      reason: `every job of attempt ${run.run_attempt} reached a runner; real failures are never rerun`,
+      reason: `no confirmed runner acquisition failure in attempt ${run.run_attempt}`,
+    };
+  const unexplained = jobs.find(
+    (job) =>
+      job.status !== 'completed' ||
+      (!['success', 'skipped'].includes(job.conclusion) &&
+        !unacquired.some((lost) => lost.id === job.id) &&
+        !propagated(job, annotations.get(job.id) ?? [], unacquired)),
+  );
+  if (unexplained)
+    return {
+      action: 'nothing',
+      reason: `unexplained ${unexplained.conclusion} in ${unexplained.name}`,
     };
   const names = unacquired.map((job) => job.name).join(', ');
   if (run.run_attempt >= maxAttempts)
@@ -116,7 +187,7 @@ export function createGitHubClient({
         },
       },
       fetchImpl,
-      retry,
+      method === 'GET' ? retry : { attempts: 1 },
     );
     if (!response.ok)
       throw Error(`GitHub API ${method} ${path}: HTTP ${response.status}`);
@@ -126,14 +197,31 @@ export function createGitHubClient({
 
 export async function listAttemptJobs(api, repo, runId, attempt) {
   const jobs = [];
+  let total;
+  const ids = new Set();
   for (let page = 1; page <= 10; page++) {
     const body = await api(
       `repos/${repo}/actions/runs/${runId}/attempts/${attempt}/jobs?per_page=100&page=${page}`,
     );
-    jobs.push(...(body.jobs ?? []));
-    if (jobs.length >= (body.total_count ?? 0) || !body.jobs?.length) break;
+    total ??= body.total_count;
+    if (
+      !Number.isSafeInteger(total) ||
+      total < 0 ||
+      total !== body.total_count ||
+      !Array.isArray(body.jobs) ||
+      body.jobs.length > 100
+    )
+      throw Error('Invalid attempt jobs page');
+    for (const job of body.jobs) {
+      if (!Number.isSafeInteger(job?.id) || job.id <= 0 || ids.has(job.id))
+        throw Error('Invalid or duplicate job ID');
+      ids.add(job.id);
+      jobs.push(job);
+    }
+    if (jobs.length === total) return jobs;
+    if (jobs.length > total || body.jobs.length < 100) break;
   }
-  return jobs;
+  throw Error('Incomplete attempt jobs');
 }
 
 async function listCheckRunAnnotations(api, repo, checkRunId) {
@@ -156,9 +244,9 @@ async function listCheckRunAnnotations(api, repo, checkRunId) {
 export async function inspectAttempt(api, repo, runId, attempt) {
   const jobs = await listAttemptJobs(api, repo, runId, attempt);
   const annotations = new Map();
-  for (const job of jobs.filter(isRunnerless))
+  for (const job of jobs.filter((job) => isRunnerless(job) || failedGate(job)))
     annotations.set(job.id, await listCheckRunAnnotations(api, repo, job.id));
-  return { jobs, unacquired: unacquiredJobs(jobs, annotations) };
+  return { jobs, annotations, unacquired: unacquiredJobs(jobs, annotations) };
 }
 
 export async function rerunInfrastructureFailures({
@@ -173,19 +261,23 @@ export async function rerunInfrastructureFailures({
     throw Error(`Invalid repository: ${repo}`);
   if (!/^\d+$/.test(String(runId ?? ''))) throw Error(`Invalid run id: ${runId}`);
   const run = await api(`repos/${repo}/actions/runs/${runId}`);
-  const latest = await api(
-    `repos/${repo}/actions/workflows/${run.workflow_id}/runs?branch=${encodeURIComponent(
-      run.head_branch ?? '',
-    )}&event=${encodeURIComponent(run.event ?? '')}&per_page=1`,
-  );
-  const { unacquired } =
+  const latest = async () =>
+    (
+      await api(
+        `repos/${repo}/actions/workflows/${run.workflow_id}/runs?branch=${encodeURIComponent(
+          run.head_branch ?? '',
+        )}&event=${encodeURIComponent(run.event ?? '')}&per_page=1`,
+      )
+    ).workflow_runs?.[0]?.id;
+  const latestRunId = await latest();
+  const inspection =
     run.status === 'completed' && run.conclusion === 'failure'
       ? await inspectAttempt(api, repo, run.id, run.run_attempt)
-      : { unacquired: [] };
+      : { jobs: [], unacquired: [] };
   const decision = decideRerun({
     run,
-    latestRunId: latest.workflow_runs?.[0]?.id,
-    unacquired,
+    latestRunId,
+    ...inspection,
     maxAttempts,
   });
   if (decision.action === 'nothing') {
@@ -199,10 +291,22 @@ export async function rerunInfrastructureFailures({
       `::warning title=Hosted runner not acquired::${decision.reason}; rerunning the failed jobs and the jobs that waited for them.`,
     );
     if (dryRun) log('DRY_RUN=true: not requesting the rerun.');
-    else
+    else {
+      const live = await api(`repos/${repo}/actions/runs/${run.id}`);
+      if (
+        live.id !== run.id ||
+        live.run_attempt !== run.run_attempt ||
+        live.status !== 'completed' ||
+        live.conclusion !== 'failure' ||
+        (await latest()) !== run.id
+      ) {
+        log('Attempt changed or superseded during inspection. Skipping retry.');
+        return { action: 'nothing', reason: 'stale attempt' };
+      }
       await api(`repos/${repo}/actions/runs/${run.id}/rerun-failed-jobs`, {
         method: 'POST',
       });
+    }
   }
   return decision;
 }
