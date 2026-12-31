@@ -2,11 +2,13 @@ import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { checkManualPR } from './manual-pr-checks.mjs';
 const sha = 'a'.repeat(40);
-const runs = ['CI/CD Pipeline', 'Security'].map((name) => ({
-  name,
-  head_sha: sha,
-  pull_requests: [{ number: 12 }],
-}));
+const runs = ['CI/CD Pipeline', 'Security', 'Workflows', 'Broken Link Checker'].map(
+  (name) => ({
+    name,
+    head_sha: sha,
+    pull_requests: [{ number: 12 }],
+  }),
+);
 function fixture(pages) {
   const calls = [];
   const api = async (path) => {
@@ -34,7 +36,7 @@ test('blocked or missing checks fail explicitly without approving anything', asy
     [{ ...runs[0], conclusion: 'action_required', pull_requests: [] }],
   ]);
   await expect(blocked.check()).rejects.toThrow('Approve workflows to run');
-  const missing = fixture([[runs[0]]]);
+  const missing = fixture(Array(5).fill(runs.slice(0, 2)));
   await expect(missing.check()).rejects.toThrow('missing expected validation');
   expect(missing.calls).toHaveLength(5);
 });

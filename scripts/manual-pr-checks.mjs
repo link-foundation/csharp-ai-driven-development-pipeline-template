@@ -11,6 +11,9 @@ export async function checkManualPR({
   if (!/^[1-9]\d*$/.test(number) || !/^[a-f0-9]{40}$/i.test(sha))
     throw Error('Missing manual PR number or head SHA');
   const label = `PR #${number} at ${sha}`;
+  // The generated Markdown fragment triggers the link checker as well.
+  const expected = ['CI/CD Pipeline', 'Security', 'Workflows', 'Broken Link Checker'];
+  let missing = expected;
   for (let attempt = 0; attempt < 5; attempt++) {
     if (attempt) await wait(5000);
     const { workflow_runs: runs, total_count: total } = await api(
@@ -35,14 +38,12 @@ export async function checkManualPR({
       throw Error(
         `${label} has incomplete validation results. Inspect Actions before merging.`,
       );
-    if (
-      matching.some((run) => run.name === 'CI/CD Pipeline') &&
-      matching.some((run) => run.name === 'Security')
-    )
+    missing = expected.filter((name) => !matching.some((run) => run.name === name));
+    if (!missing.length)
       return `${label} has registered validation. Wait for required checks to pass before merging.`;
   }
   throw Error(
-    `${label} is missing expected validation. Inspect Actions and approve pending workflows before merging.`,
+    `${label} is missing expected validation for ${missing.join(', ')}. Inspect Actions and approve pending workflows before merging.`,
   );
 }
 

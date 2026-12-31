@@ -17,7 +17,7 @@ test.skipIf(process.platform !== 'linux')(
         .trim()
         .split('\n')
         .map((line) => line.slice(line.indexOf('=') + 1));
-      const env = { ...process.env, GNUPGHOME: home, PATH: path };
+      const env = { ...process.env, GNUPGHOME: home, PATH: path, LC_ALL: 'C' };
       const run = (...args) =>
         execFileSync('/usr/bin/gpg', ['--batch', ...args], {
           env,
@@ -28,6 +28,8 @@ test.skipIf(process.platform !== 'linux')(
         '27034E7FDB850E0BBC2C62FF806BB28AED779869:6:',
       );
       run(
+        '--homedir',
+        dir,
         '--passphrase',
         '',
         '--quick-generate-key',
@@ -37,21 +39,25 @@ test.skipIf(process.platform !== 'linux')(
         '1d',
       );
       writeFileSync(join(dir, 'sums'), 'fixture');
-      run('--detach-sign', 'sums');
-      // Verify the fixture in an independent home before testing the pin.
-      execFileSync('/usr/bin/gpg', ['--homedir', dir, '--batch', '--import'], {
-        input: execFileSync('/usr/bin/gpg', ['--export'], { env }),
-      });
+      run('--homedir', dir, '--detach-sign', 'sums');
       run('--homedir', dir, '--verify', 'sums.sig', 'sums');
+      execFileSync('/usr/bin/gpg', ['--batch', '--import'], {
+        env,
+        input: execFileSync('/usr/bin/gpg', ['--homedir', dir, '--export'], { env }),
+      });
       const verify = () =>
         spawnSync('gpg', ['--verify', 'sums.sig', 'sums'], {
           env,
           cwd: dir,
           encoding: 'utf8',
         });
-      expect(verify().status).toBeGreaterThan(0);
+      const rotated = verify();
+      expect(rotated.status).toBeGreaterThan(0);
+      expect(rotated.stderr).toContain('Good signature');
       writeFileSync(join(dir, 'sums'), 'altered');
-      expect(verify().status).toBeGreaterThan(0);
+      const altered = verify();
+      expect(altered.status).toBeGreaterThan(0);
+      expect(altered.stderr).toContain('BAD signature');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
